@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESPRESSO VIDEO</title>
+<link rel="icon" href="e-box.png">
+<style>
+  @font-face { font-family: "Averta"; src: url("averta-extrabold.otf") format("opentype"); font-weight: 800; }
+  @font-face { font-family: "Averta"; src: url("averta-bold.otf") format("opentype"); font-weight: 700; }
+  :root { --red:#ED1C24; --bg:#141414; --panel:#1f1f1f; --line:#333; --txt:#f2f2f2; --mute:#9a9a9a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header img { width:34px; height:34px; }
+  header h1 { font-size:18px; margin:0; font-weight:700; }
+  nav { margin-left:auto; display:flex; gap:6px; }
+  nav a { color:var(--mute); text-decoration:none; padding:6px 12px; border-radius:6px; border:1px solid var(--line); font-weight:600; font-size:14px; }
+  nav a.on { background:var(--red); color:#fff; border-color:var(--red); }
+  main { display:grid; grid-template-columns: 380px 1fr; gap:20px; padding:20px; align-items:start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding:16px; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:14px; }
+  label.h { font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  .drop { border:2px dashed #444; border-radius:10px; padding:22px; text-align:center; color:var(--mute); cursor:pointer; }
+  .drop.over { border-color:var(--red); color:var(--txt); }
+  .drop b { color:var(--txt); }
+  input[type=file] { display:none; }
+  .hint { font-size:12px; color:var(--mute); margin:0; }
+  input[type=text] { width:100%; background:#111; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:10px; font:16px system-ui, sans-serif; }
+  .info { font-size:14px; }
+  button.main { background:var(--red); color:#fff; border:0; border-radius:8px; padding:12px 14px; font-weight:700; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  progress { width:100%; height:10px; accent-color:var(--red); }
+  .warn { background:#3a2a00; border:1px solid #6b5000; color:#ffd666; border-radius:8px; padding:8px 10px; font-size:13px; display:none; }
+  .stage { display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
+  .stage canvas, .stage video { max-height:72vh; max-width:100%; border-radius:8px; background:#000; }
+  #result { display:none; }
+  a.dl { display:inline-block; background:var(--red); color:#fff; text-decoration:none; border-radius:8px; padding:12px 14px; font-weight:700; }
+</style>
+</head>
+<body>
+<header>
+  <img src="e-box.png" alt=""><h1>ESPRESSO COVER CREATOR</h1>
+  <nav><a href="./">Covers</a><a href="outro.html" class="on">Βίντεο</a></nav>
+</header>
+<main>
+  <section class="panel">
+    <label class="h">Βίντεο</label>
+    <div class="drop" id="drop"><b>Σύρε εδώ</b> το βίντεο<br>ή πάτα για επιλογή</div>
+    <input type="file" id="file" accept="video/*">
+    <div class="info" id="info"></div>
+    <label class="h" for="name">Όνομα παρουσιάστριας</label>
+    <input type="text" id="name" placeholder="π.χ. Χαρά Σαλονικιού" autocomplete="off">
+    <p class="hint">Εμφανίζεται 2,2″–5,8″ σε κόκκινο κουτί. Άφησέ το κενό για βίντεο χωρίς όνομα.</p>
+    <button class="main" id="go" disabled>Φτιάξε το βίντεο</button>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <p class="hint" id="status"></p>
+    <div class="warn" id="warn">Το βίντεο γράφεται σε πραγματικό χρόνο — θέλει όσο κρατάει. Καλύτερα να μείνεις σε αυτή την καρτέλα μέχρι να τελειώσει.</div>
+    <div id="result">
+      <a class="dl" id="dl" download>Κατέβασε το βίντεο</a>
+    </div>
+    <p class="hint">Στο τέλος μπαίνει πάντα το outro (κάθετο βίντεο → 9:16, οριζόντιο → 16:9) με τον ήχο του.</p>
+  </section>
+  <section class="stage">
+    <canvas id="cv" width="1080" height="1920"></canvas>
+    <video id="out" controls playsinline hidden></video>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let mainFile = null, mainURL = null, pickId = 0;
+
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => { pick(e.target.files[0]); e.target.value = ""; };
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { e.stopPropagation(); pick(e.dataTransfer.files[0]); });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
+
+function fmt(t) { const m = Math.floor(t/60), s = Math.round(t%60); return m + ":" + String(s).padStart(2,"0"); }
+
+async function pick(f) {
+  if (!f) return;
+  const fail = msg => { if (my === pickId) { $("info").innerHTML = `<span style="color:#ff8a8a">${msg}</span>`; $("go").disabled = true; } };
+  const my = ++pickId;
+  $("go").disabled = true;
+  if (!(f.type.startsWith("video/") || /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name))) { fail(`Το «${f.name}» δεν είναι βίντεο.`); return; }
+  $("info").textContent = `Φόρτωση «${f.name}»…`;
+  const url = URL.createObjectURL(f);
+  const v = document.createElement("video"); v.muted = true; v.preload = "auto"; v.src = url;
+  const res = await Promise.race([
+    new Promise(r => v.onloadeddata = () => r("ok")),
+    new Promise(r => v.onerror = () => r("err")),
+    new Promise(r => setTimeout(() => r("timeout"), 20000))]);
+  if (my !== pickId) { URL.revokeObjectURL(url); return; }   // a newer file was dropped meanwhile
+  const codecMsg = `Ο browser δεν μπορεί να διαβάσει την εικόνα του «${f.name}» (συνήθως .mov σε ProRes). Κάνε export σε <b>MP4 (H.264)</b> και ξαναδοκίμασε.`;
+  if (res !== "ok" || !v.videoWidth) { URL.revokeObjectURL(url); fail(codecMsg); return; }
+  mainFile = f; if (mainURL) URL.revokeObjectURL(mainURL); mainURL = url;
+  const vert = v.videoHeight >= v.videoWidth;
+  $("info").innerHTML = `<b>${f.name}</b><br>${v.videoWidth}×${v.videoHeight} · ${fmt(v.duration)} · outro ${vert ? "9:16" : "16:9"}`;
+  const c = $("cv"); c.width = v.videoWidth; c.height = v.videoHeight;
+  v.currentTime = Math.min(3.5, (v.duration || 1) / 2);
+  await Promise.race([new Promise(r => v.onseeked = r), new Promise(r => setTimeout(r, 3000))]);
+  previewFrame = document.createElement("canvas"); previewFrame.width = c.width; previewFrame.height = c.height;
+  previewFrame.getContext("2d").drawImage(v, 0, 0);
+  drawPreview();
+  $("go").disabled = false; $("result").style.display = "none"; $("out").hidden = true; c.hidden = false;
+  $("status").textContent = "";
+}
+
+function pickMime() {
+  const opts = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
+                'video/webm;codecs=vp9,opus', 'video/webm'];
+  return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+}
+
+function drawCover(ctx, v, W, H) {
+  const s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
+  ctx.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
+
+// Presenter name tag, measured from the 20-11 edit (1080×1920):
+// box centred, top 1331, height 81, padding 24, text 43px Averta Bold, baseline 51px from box top.
+const TAG = { start:2.25, perChar:0.028, cursorHold:0.15, textOut:5.55, boxOut:5.65, fade:0.12 };
+function drawTag(ctx, W, H, t) {
+  const name = $("name").value.trim();
+  if (!name || t < TAG.start || t > TAG.boxOut + TAG.fade) return;
+  const k = Math.min(W, H) / 1080;
+  const fs = 43 * k, pad = 24 * k, bh = 81 * k, top = H * 1331 / 1920;
+  ctx.font = `700 ${fs}px "Averta", sans-serif`;
+  const tw = ctx.measureText(name).width, bw = tw + pad * 2, left = (W - bw) / 2;
+  const chars = [...name];
+  const typed = Math.min(chars.length, Math.floor((t - TAG.start) / TAG.perChar));
+  const typedEnd = TAG.start + chars.length * TAG.perChar;
+  const boxA = t < TAG.boxOut ? 1 : Math.max(0, 1 - (t - TAG.boxOut) / TAG.fade);
+  const textA = t < TAG.textOut ? 1 : Math.max(0, 1 - (t - TAG.textOut) / TAG.fade);
+  ctx.save();
+  ctx.globalAlpha = boxA; ctx.fillStyle = "#EC1D23";
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(left, top, bw, bh, 6 * k) : ctx.rect(left, top, bw, bh); ctx.fill();
+  ctx.globalAlpha = boxA * textA; ctx.fillStyle = "#fff"; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  const shown = chars.slice(0, typed).join("");
+  ctx.fillText(shown, left + pad, top + 51 * k);
+  if (t < typedEnd + TAG.cursorHold) {               // white block cursor while typing
+    const cx = left + pad + ctx.measureText(shown).width + 2 * k;
+    ctx.fillRect(cx, top + 18 * k, 16 * k, 42 * k);
+  }
+  ctx.restore();
+}
+
+// still preview of the tag on the loaded video
+let previewFrame = null;
+function drawPreview() {
+  if (!previewFrame) return;
+  const c = $("cv"), ctx = c.getContext("2d");
+  ctx.drawImage(previewFrame, 0, 0, c.width, c.height);
+  drawTag(ctx, c.width, c.height, 3.5);
+}
+$("name").addEventListener("input", drawPreview);
+document.fonts.load('700 43px "Averta"').then(drawPreview);
+
+$("go").onclick = async () => {
+  const go = $("go"); go.disabled = true;
+  const mime = pickMime();
+  if (!mime) { $("status").textContent = "Ο browser δεν υποστηρίζει εγγραφή βίντεο. Δοκίμασε Chrome ή Edge."; return; }
+  $("status").textContent = "Προετοιμασία…";
+
+  const main = document.createElement("video"); main.src = mainURL; main.playsInline = true; main.preload = "auto";
+  await new Promise(r => main.onloadeddata = r);
+  const vert = main.videoHeight >= main.videoWidth;
+  const outroBlob = await (await fetch(vert ? "outro-9x16.mp4" : "outro-16x9.mp4")).blob();
+  const outro = document.createElement("video"); outro.src = URL.createObjectURL(outroBlob); outro.playsInline = true; outro.preload = "auto";
+  await new Promise(r => outro.oncanplaythrough = r);
+
+  const c = $("cv"), ctx = c.getContext("2d"), W = c.width = main.videoWidth, H = c.height = main.videoHeight;
+  c.hidden = false; $("out").hidden = true;
+
+  // audio: both clips → one stream (not to the speakers)
+  const ac = new AudioContext(); await ac.resume();
+  const dest = ac.createMediaStreamDestination();
+  ac.createMediaElementSource(main).connect(dest);
+  ac.createMediaElementSource(outro).connect(dest);
+
+  const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 });
+  const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(r => rec.onstop = r);
+
+  let cur = main;
+  const total = main.duration + outro.duration;
+  const prog = $("prog"); prog.hidden = false; prog.value = 0; $("warn").style.display = "block";
+  // Frame clock from a worker: unlike requestAnimationFrame it keeps ticking when the tab is in the background.
+  const ticker = new Worker(URL.createObjectURL(new Blob(
+    ["setInterval(() => postMessage(0), 1000 / 30);"], { type: "text/javascript" })));
+  const tick = () => {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    drawCover(ctx, cur, W, H);
+    if (cur === main) drawTag(ctx, W, H, main.currentTime);
+    const t = cur === main ? main.currentTime : main.duration + outro.currentTime;
+    prog.value = t / total;
+    $("status").textContent = `Γράφεται… ${fmt(t)} / ${fmt(total)}`;
+  };
+  ticker.onmessage = tick;
+
+  drawCover(ctx, main, W, H);
+  rec.start(1000);
+  await main.play();
+  await new Promise(r => main.onended = r);
+  cur = outro; drawCover(ctx, outro, W, H);
+  await outro.play();
+  await new Promise(r => outro.onended = r);
+  await new Promise(r => setTimeout(r, 150));
+  ticker.terminate(); rec.stop(); await done; ac.close();
+
+  const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+  const out = new Blob(chunks, { type: mime.split(";")[0] });
+  const url = URL.createObjectURL(out);
+  const base = mainFile.name.replace(/\.[^.]+$/, "");
+  $("dl").href = url; $("dl").download = `${base} OUTRO.${ext}`;
+  $("dl").textContent = `Κατέβασε το βίντεο (${(out.size / 1048576).toFixed(1)} MB)`;
+  $("result").style.display = "block"; $("warn").style.display = "none"; prog.hidden = true;
+  $("status").textContent = ext === "mp4" ? "Έτοιμο." : "Έτοιμο (WebM — ο browser δεν γράφει MP4).";
+  const ov = $("out"); ov.src = url; ov.hidden = false; c.hidden = true;
+  go.disabled = false;
+};
+</script>
+</body>
+</html>

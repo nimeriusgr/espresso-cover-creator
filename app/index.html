@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESPRESSO COVER CREATOR</title>
+<link rel="icon" href="e-box.png">
+<style>
+  @font-face { font-family: "Averta"; src: url("averta-extrabold.otf") format("opentype"); font-weight: 800; }
+  :root { --red:#ED1C24; --bg:#141414; --panel:#1f1f1f; --line:#333; --txt:#f2f2f2; --mute:#9a9a9a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header img { width:34px; height:34px; }
+  header h1 { font-size:18px; margin:0; font-weight:700; }
+  nav { margin-left:auto; display:flex; gap:6px; }
+  nav a { color:var(--mute); text-decoration:none; padding:6px 12px; border-radius:6px; border:1px solid var(--line); font-weight:600; font-size:14px; }
+  nav a.on { background:var(--red); color:#fff; border-color:var(--red); }
+  main { display:grid; grid-template-columns: 380px 1fr; gap:20px; padding:20px; align-items:start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding:16px; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:14px; }
+  label.h { font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  textarea { width:100%; min-height:130px; resize:vertical; background:#111; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:10px; font:16px/1.4 system-ui, sans-serif; }
+  .drop { border:2px dashed #444; border-radius:10px; padding:18px; text-align:center; color:var(--mute); cursor:pointer; }
+  .drop.over { border-color:var(--red); color:var(--txt); }
+  .drop b { color:var(--txt); }
+  input[type=file] { display:none; }
+  .lines { display:flex; flex-direction:column; gap:6px; }
+  .lines button { text-align:left; border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:700 13px system-ui; cursor:pointer; background:var(--red); color:#fff; }
+  .lines button.black { color:#000; }
+  .hint { font-size:12px; color:var(--mute); margin:0; }
+  #videoBox { display:none; flex-direction:column; gap:8px; }
+  #videoBox video { width:100%; border-radius:8px; background:#000; max-height:260px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  input[type=range] { width:100%; accent-color:var(--red); }
+  button.main { background:var(--red); color:#fff; border:0; border-radius:8px; padding:12px 14px; font-weight:700; font-size:15px; cursor:pointer; }
+  button.sec { background:#2b2b2b; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  .previews { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+  .card { display:flex; flex-direction:column; gap:8px; }
+  .card h2 { margin:0; font-size:14px; color:var(--mute); font-weight:600; }
+  .card canvas { display:block; height:min(72vh, 680px); width:auto; max-width:100%; border-radius:8px; background:#000; cursor:grab; touch-action:none; }
+  .card canvas:active { cursor:grabbing; }
+  .ctrl { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--mute); }
+  .ctrl .fv { min-width:78px; color:var(--txt); font-variant-numeric:tabular-nums; }
+  button.mini { padding:4px 8px; font-size:12px; }
+</style>
+</head>
+<body>
+<header><img src="e-box.png" alt=""><h1>ESPRESSO COVER CREATOR</h1><nav><a href="index.html" class="on">Covers</a><a href="outro.html">Βίντεο</a></nav></header>
+<main>
+  <section class="panel">
+    <div>
+      <label class="h" for="title">Τίτλος</label>
+      <p class="hint">Κάθε γραμμή εδώ = μία γραμμή στο cover. Τα κεφαλαία και οι τόνοι γίνονται αυτόματα.</p>
+    </div>
+    <textarea id="title">Τζένιφερ Άνιστον:
+Από ποιο ελληνικό νησί κατάγεται
+ο κούκλος σύντροφός της;
+Η αποκάλυψη που έκανε!</textarea>
+    <div>
+      <label class="h">Χρώμα γραμμών</label>
+      <p class="hint">Πάτα μια γραμμή για λευκό / μαύρο.</p>
+    </div>
+    <div class="lines" id="lines"></div>
+
+    <label class="h">Φωτογραφία ή βίντεο</label>
+    <div class="drop" id="drop"><b>Σύρε εδώ</b> φωτογραφία ή βίντεο<br>ή πάτα για επιλογή · ή Ctrl+V</div>
+    <input type="file" id="file" accept="image/*,video/*">
+
+    <div id="videoBox">
+      <video id="video" muted playsinline preload="auto"></video>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <div class="row">
+        <span class="hint" id="time">0:00</span>
+        <span style="flex:1"></span>
+        <button class="main" id="grab">Πάρε αυτό το καρέ</button>
+      </div>
+    </div>
+
+    <button class="main" id="dlBoth" disabled>Κατέβασε και τα 2</button>
+    <p class="hint">Στα previews: σύρε τη φωτογραφία για να τη μετακινήσεις, ροδέλα ή slider για zoom.</p>
+  </section>
+
+  <section class="previews">
+    <div class="card">
+      <h2>Instagram · 1080×1920</h2>
+      <canvas id="cIG" width="1080" height="1920"></canvas>
+      <div class="ctrl">Zoom <input type="range" id="zIG" min="100" max="300" value="100"></div>
+      <div class="ctrl">Γράμματα <input type="range" id="fIG" min="30" max="200" value="56"> <span id="fvIG" class="fv"></span> <button class="sec mini" data-auto="IG">Auto</button></div>
+      <button class="sec" id="dlIG" disabled>Κατέβασε Instagram</button>
+    </div>
+    <div class="card">
+      <h2>TikTok · 1450×1920</h2>
+      <canvas id="cTT" width="1450" height="1920"></canvas>
+      <div class="ctrl">Zoom <input type="range" id="zTT" min="100" max="300" value="100"></div>
+      <div class="ctrl">Γράμματα <input type="range" id="fTT" min="40" max="260" value="74"> <span id="fvTT" class="fv"></span> <button class="sec mini" data-auto="TT">Auto</button></div>
+      <button class="sec" id="dlTT" disabled>Κατέβασε TikTok</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const RED = "#ED1C24";
+const $ = id => document.getElementById(id);
+
+// Layouts measured from the existing PSD exports.
+const LAYOUTS = {
+  IG: { w:1080, h:1920, photo:{x:0,y:0,w:1080,h:1358},
+        capH:40, pitch:67, centerY:1507, maxW:1000, box:{top:1385, bottom:1700},
+        logo:{cx:540, y:1748, w:304} },
+  TT: { w:1450, h:1920, photo:{x:0,y:0,w:1450,h:1920},
+        capH:52, pitch:88, centerY:1551, maxW:1330, box:{top:1290, bottom:1850},
+        fade:{from:1080, to:1400}, ebox:{x:0,y:125,w:231,h:231} }
+};
+
+const state = {
+  img: null,                         // ImageBitmap/HTMLImageElement/canvas
+  view: { IG:{zoom:1,dx:0,dy:0}, TT:{zoom:1,dx:0,dy:0} },
+  black: null,                       // Set of line indexes that are black (null = default: last line)
+  fontPx: { IG:null, TT:null }       // manual title font size in px (null = auto)
+};
+
+const logo = new Image(); logo.src = "logo-white.png";
+const ebox = new Image(); ebox.src = "e-box.png";
+const fontReady = document.fonts.load('800 60px "Averta"');
+
+function toCaps(s) {
+  // Greek capitals don't take tonos: strip acute/grave/perispomeni, keep dialytika.
+  return s.normalize("NFD").replace(/[̀́͂̈́]/g, "").toUpperCase().normalize("NFC");
+}
+function getLines() {
+  return $("title").value.split("\n").map(l => l.trim()).filter(Boolean).map(toCaps);
+}
+function isBlack(i, n) { return state.black ? state.black.has(i) : i === n - 1; }
+
+function renderLineButtons() {
+  const lines = getLines(), box = $("lines");
+  box.innerHTML = "";
+  lines.forEach((l, i) => {
+    const b = document.createElement("button");
+    b.textContent = l;
+    if (isBlack(i, lines.length)) b.classList.add("black");
+    b.onclick = () => {
+      if (!state.black) state.black = new Set([lines.length - 1]);
+      state.black.has(i) ? state.black.delete(i) : state.black.add(i);
+      renderAll();
+    };
+    box.appendChild(b);
+  });
+}
+
+// Draw the photo "cover"-fitted into a rect, with user pan/zoom.
+function drawPhoto(ctx, L, v) {
+  const r = L.photo, img = state.img;
+  if (!img) {
+    ctx.fillStyle = "#2a2a2a"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "#666"; ctx.font = '800 40px "Averta", sans-serif'; ctx.textAlign = "center";
+    ctx.fillText("ΦΩΤΟΓΡΑΦΙΑ", r.x + r.w/2, r.y + r.h/2);
+    return;
+  }
+  const iw = img.width, ih = img.height;
+  const s = Math.max(r.w / iw, r.h / ih) * v.zoom;
+  const dw = iw * s, dh = ih * s;
+  // clamp pan so the photo always covers the area
+  const maxX = (dw - r.w) / 2, maxY = (dh - r.h) / 2;
+  v.dx = Math.max(-maxX, Math.min(maxX, v.dx));
+  v.dy = Math.max(-maxY, Math.min(maxY, v.dy));
+  ctx.save();
+  ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+  ctx.drawImage(img, r.x + (r.w - dw)/2 + v.dx, r.y + (r.h - dh)/2 + v.dy, dw, dh);
+  ctx.restore();
+}
+
+function drawTitle(ctx, L, key) {
+  const lines = getLines(); if (!lines.length) return;
+  // font size from desired cap height
+  ctx.font = '800 100px "Averta", sans-serif';
+  const capRatio = ctx.measureText("Η").actualBoundingBoxAscent / 100 || 0.7;
+  const baseSize = L.capH / capRatio, lineRatio = L.pitch / baseSize;
+  const manual = state.fontPx[key];
+  let size = manual || baseSize;
+  if (!manual) {                                 // auto: largest size that fills the box, keeping the user's lines
+    ctx.font = '800 100px "Averta", sans-serif';
+    const w100 = Math.max(...lines.map(l => ctx.measureText(l).width));
+    const byWidth = 100 * L.maxW / w100;
+    const byHeight = (L.box.bottom - L.box.top) / ((lines.length - 1) * lineRatio + capRatio);
+    size = Math.floor(Math.min(byWidth, byHeight));
+  }
+  // Text box: wrap lines that are too wide; if the block is still taller than the box, shrink.
+  let rows, pitch, cap, blockH;
+  for (let guard = 0; guard < 60; guard++) {
+    ctx.font = `800 ${size}px "Averta", sans-serif`;
+    pitch = size * lineRatio; cap = size * capRatio;
+    rows = [];
+    lines.forEach((l, i) => wrapLine(ctx, l, L.maxW).forEach(t => rows.push({ t, black: isBlack(i, lines.length) })));
+    blockH = (rows.length - 1) * pitch + cap;
+    const widest = Math.max(...rows.map(r => ctx.measureText(r.t).width));
+    if (blockH <= L.box.bottom - L.box.top && widest <= L.maxW) break;
+    size *= 0.97;
+  }
+  const slider = $("f" + key), label = $("fv" + key);
+  slider.value = Math.round(manual || size);
+  label.textContent = Math.round(size) + "px" + (manual ? (Math.round(size) < manual ? " (max)" : "") : " (auto)");
+  // vertically centred on the house position, but kept inside the box
+  let top = L.centerY - blockH / 2;
+  top = Math.max(L.box.top, Math.min(L.box.bottom - blockH, top));
+  const base = top + cap;                        // baseline of first row
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  rows.forEach((r, i) => {
+    ctx.fillStyle = r.black ? "#000" : "#fff";
+    ctx.fillText(r.t, L.w / 2, base + i * pitch);
+  });
+}
+
+// Split one title line into rows that fit maxW (by words).
+function wrapLine(ctx, line, maxW) {
+  const words = line.split(/\s+/), out = [];
+  let cur = "";
+  for (const w of words) {
+    const test = cur ? cur + " " + w : w;
+    if (cur && ctx.measureText(test).width > maxW) { out.push(cur); cur = w; }
+    else cur = test;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function renderIG() {
+  const L = LAYOUTS.IG, ctx = $("cIG").getContext("2d");
+  ctx.fillStyle = RED; ctx.fillRect(0, 0, L.w, L.h);
+  drawPhoto(ctx, L, state.view.IG);
+  ctx.fillStyle = RED; ctx.fillRect(0, L.photo.h, L.w, L.h - L.photo.h);
+  drawTitle(ctx, L, "IG");
+  if (logo.complete && logo.naturalWidth) {
+    const lw = L.logo.w, lh = lw * logo.naturalHeight / logo.naturalWidth;
+    ctx.drawImage(logo, L.logo.cx - lw/2, L.logo.y, lw, lh);
+  }
+}
+
+function renderTT() {
+  const L = LAYOUTS.TT, ctx = $("cTT").getContext("2d");
+  ctx.fillStyle = RED; ctx.fillRect(0, 0, L.w, L.h);
+  drawPhoto(ctx, L, state.view.TT);
+  const g = ctx.createLinearGradient(0, L.fade.from, 0, L.fade.to);
+  g.addColorStop(0, "rgba(237,28,36,0)");
+  g.addColorStop(0.55, "rgba(237,28,36,0.75)");
+  g.addColorStop(1, "rgba(237,28,36,1)");
+  ctx.fillStyle = g; ctx.fillRect(0, L.fade.from, L.w, L.fade.to - L.fade.from);
+  ctx.fillStyle = RED; ctx.fillRect(0, L.fade.to, L.w, L.h - L.fade.to);
+  if (ebox.complete && ebox.naturalWidth) ctx.drawImage(ebox, L.ebox.x, L.ebox.y, L.ebox.w, L.ebox.h);
+  drawTitle(ctx, L, "TT");
+}
+
+function renderAll() {
+  renderLineButtons(); renderIG(); renderTT();
+  const ok = !!state.img;
+  $("dlIG").disabled = $("dlTT").disabled = $("dlBoth").disabled = !ok;
+}
+
+// ---------- input: image / video ----------
+function resetViews() { state.view = { IG:{zoom:1,dx:0,dy:0}, TT:{zoom:1,dx:0,dy:0} }; $("zIG").value = $("zTT").value = 100; }
+
+function loadFile(f) {
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  if (f.type.startsWith("video/")) {
+    const v = $("video"); v.src = url; $("videoBox").style.display = "flex";
+    v.onloadedmetadata = () => { v.currentTime = Math.min(1, v.duration / 2); };
+    v.onseeked = () => { $("time").textContent = fmt(v.currentTime); if (!state.img) grabFrame(); };
+  } else {
+    const im = new Image();
+    im.onload = () => { state.img = im; resetViews(); renderAll(); };
+    im.src = url;
+  }
+}
+function fmt(t) { const m = Math.floor(t/60), s = Math.floor(t%60); return m + ":" + String(s).padStart(2,"0"); }
+function grabFrame() {
+  const v = $("video"); if (!v.videoWidth) return;
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  state.img = c; resetViews(); renderAll();
+}
+$("seek").oninput = e => { const v = $("video"); if (v.duration) v.currentTime = v.duration * e.target.value / 1000; };
+$("grab").onclick = grabFrame;
+
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => { loadFile(e.target.files[0]); e.target.value = ""; };
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { e.stopPropagation(); loadFile(e.dataTransfer.files[0]); });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+document.addEventListener("paste", e => {
+  const it = [...e.clipboardData.items].find(i => i.type.startsWith("image/"));
+  if (it) { e.preventDefault(); loadFile(it.getAsFile()); }
+});
+
+// ---------- pan / zoom on previews ----------
+function attachPan(key, canvas, zoomInput) {
+  let drag = null;
+  canvas.addEventListener("pointerdown", e => { drag = { x:e.clientX, y:e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const k = canvas.width / canvas.getBoundingClientRect().width;
+    state.view[key].dx += (e.clientX - drag.x) * k;
+    state.view[key].dy += (e.clientY - drag.y) * k;
+    drag = { x:e.clientX, y:e.clientY };
+    key === "IG" ? renderIG() : renderTT();
+  });
+  canvas.addEventListener("pointerup", () => drag = null);
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const z = Math.max(100, Math.min(300, +zoomInput.value - Math.sign(e.deltaY) * 5));
+    zoomInput.value = z; zoomInput.oninput();
+  }, { passive:false });
+  zoomInput.oninput = () => { state.view[key].zoom = zoomInput.value / 100; key === "IG" ? renderIG() : renderTT(); };
+}
+["IG","TT"].forEach(k => {
+  $("f" + k).addEventListener("input", e => { state.fontPx[k] = +e.target.value; k === "IG" ? renderIG() : renderTT(); });
+});
+document.querySelectorAll("[data-auto]").forEach(b => b.onclick = () => {
+  const k = b.dataset.auto; state.fontPx[k] = null; k === "IG" ? renderIG() : renderTT();
+});
+attachPan("IG", $("cIG"), $("zIG"));
+attachPan("TT", $("cTT"), $("zTT"));
+
+// ---------- download ----------
+function download(canvas, name) {
+  canvas.toBlob(b => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, "image/png");
+}
+$("dlIG").onclick = () => download($("cIG"), "THUMBNAIL INSTAGRAM.png");
+$("dlTT").onclick = () => download($("cTT"), "THUMBNAIL TIKTOK.png");
+$("dlBoth").onclick = () => { download($("cIG"), "THUMBNAIL INSTAGRAM.png"); setTimeout(() => download($("cTT"), "THUMBNAIL TIKTOK.png"), 400); };
+
+$("title").addEventListener("input", () => { state.black = null; renderAll(); });
+logo.onload = ebox.onload = () => renderAll();
+fontReady.then(renderAll);
+renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "name": "espresso-cover-creator",
+  "productName": "Espresso Cover Creator",
+  "version": "1.0.0",
+  "description": "Covers για Instagram/TikTok και βίντεο με όνομα παρουσιάστριας + outro, για το EspressoTV.",
+  "main": "main.js",
+  "private": true,
+  "author": "EspressoTV",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "gr.espressonews.covercreator",
+    "productName": "Espresso Cover Creator",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "ffmpeg.js", "app/**/*", "package.json"],
+    "asarUnpack": ["node_modules/ffmpeg-static/**", "app/*.mp4"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "Espresso-Cover-Creator-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Espresso Cover Creator"
+    }
+  }
+}
