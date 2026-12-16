@@ -6,15 +6,25 @@
     subs: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h4M14 12h4M6 16h8M16 16h2"/></svg>',
     social: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
   };
-  const item = (id, href, label) => `<a class="nav${page === id ? " on" : ""}" href="${href}">${I[id]}<span>${label}</span></a>`;
+  const ITEMS = [
+    ["covers", "./", "Covers", "9:16 · 4:5 · TikTok"],
+    ["subs", "subs.html", "Υπότιτλοι", "Whisper · SRT · burn-in"],
+    ["social", "social.html", "Social", "FB · IG · TikTok · YT · X"],
+  ];
+  const item = ([id, href, label, sub], n) => `<a class="nav${page === id ? " on" : ""}" href="${href}" style="--n:${n}">
+      <i class="no">${String(n + 1).padStart(2, "0")}</i>${I[id]}<span class="lb"><b>${label}</b><small>${sub}</small></span>${page === id ? '<em class="air">ON AIR</em>' : ""}</a>`;
   const side = document.getElementById("side");
-  if (side) side.innerHTML =
-    `<a class="brand" href="./"><img src="studio-logo.png" alt="ESPRESSO STUDIO"></a>
-     <div class="sec-label">Εργαλεία</div>
-     ${item("covers", "./", "Covers")}${item("subs", "subs.html", "Υπότιτλοι")}
-     <div class="sec-label">Δημοσίευση</div>
-     ${item("social", "social.html", "Social")}
-     <div class="foot"><a href="https://espressonews.gr" target="_blank" rel="noopener">espressonews.gr</a></div>`;
+  if (side) {
+    side.innerHTML =
+      `<a class="brand" href="./"><img src="studio-logo.png" alt="ESPRESSO STUDIO"></a>
+       <div class="clock"><span class="rec"></span><span>LIVE</span><time id="clk">--:--:--</time></div>
+       <div class="rundown"><div class="rd-h"><span>RUNDOWN</span><span>${ITEMS.length} ΘΕΜΑΤΑ</span></div>
+       ${ITEMS.map(item).join("")}</div>
+       <div class="foot"><span class="tick"><span>ESPRESSO STUDIO · ESPRESSONEWS.GR · ΕΙΔΗΣΕΙΣ ΤΩΡΑ · </span><span>ESPRESSO STUDIO · ESPRESSONEWS.GR · ΕΙΔΗΣΕΙΣ ΤΩΡΑ · </span></span></div>`;
+    const clk = side.querySelector("#clk");
+    const tickClock = () => { clk.textContent = new Date().toLocaleTimeString("el-GR", { hour12: false, timeZone: "Europe/Athens" }); };
+    tickClock(); setInterval(tickClock, 1000);
+  }
 
   // ---- hand-off store (IndexedDB, same origin) ----
   const db = () => new Promise((ok, no) => {

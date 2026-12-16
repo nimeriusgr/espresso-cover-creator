@@ -152,3 +152,61 @@ canvas, video { border-radius: 14px !important; }
 .side { border-right-color: var(--line-2); }
 .cue { border-color: var(--line-2) !important; }
 .chip { border-color: var(--line-2) !important; }
+
+
+/* ---------- sidebar: newsroom rundown ---------- */
+.side { gap: 0; padding: 18px 0 0; background: #0b0b0d; }
+.side .brand { padding: 6px 22px 18px; }
+.side .clock {
+  display: flex; align-items: center; gap: 8px; margin: 0 14px 18px; padding: 8px 12px; border-radius: 8px;
+  background: #000; border: 1px solid var(--line); font: 800 11px/1 "AvertaUI", var(--font); letter-spacing: .14em; color: var(--mute);
+}
+.side .clock .rec { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(237,28,36,.7); animation: rec 1.6s infinite; }
+.side .clock span:nth-child(2) { color: #fff; }
+.side .clock time { margin-left: auto; font: 600 13px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; color: #fff; font-variant-numeric: tabular-nums; }
+@keyframes rec { 0% { box-shadow: 0 0 0 0 rgba(237,28,36,.7); } 70% { box-shadow: 0 0 0 8px rgba(237,28,36,0); } 100% { box-shadow: 0 0 0 0 rgba(237,28,36,0); } }
+.side .rundown { border-top: 1px solid var(--line); }
+.side .rd-h { display: flex; justify-content: space-between; padding: 10px 22px 8px; font: 800 10px/1 "AvertaUI", var(--font); letter-spacing: .22em; color: var(--mute-2); }
+.side a.nav {
+  position: relative; display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 0; padding: 14px 18px 14px 14px;
+  border-radius: 0; border-bottom: 1px solid rgba(255,255,255,.07); color: var(--mute); overflow: hidden; isolation: isolate;
+  animation: slidein .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--n) * 70ms);
+}
+@keyframes slidein { from { opacity: 0; transform: translateX(-14px); } }
+.side a.nav > svg { display: none; }
+.side a.nav .no {
+  font: 800 30px/1 "AvertaUI", var(--font); font-style: normal; letter-spacing: -.04em;
+  color: transparent; -webkit-text-stroke: 1.2px rgba(255,255,255,.35); transition: color .2s, -webkit-text-stroke-color .2s;
+}
+.side a.nav .lb { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.side a.nav .lb b { font: 800 15px/1.1 "AvertaUI", var(--font); letter-spacing: .01em; color: var(--txt); }
+.side a.nav .lb small { font-size: 11px; color: var(--mute-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side a.nav::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--red);
+  clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transition: clip-path .35s cubic-bezier(.2,.8,.2,1);
+}
+.side a.nav:hover { background: rgba(255,255,255,.03); }
+.side a.nav:hover .no { -webkit-text-stroke-color: var(--red-2); }
+.side a.nav.on { background: none; box-shadow: none; color: #fff; }
+.side a.nav.on::before { clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.side a.nav.on .no { color: #fff; -webkit-text-stroke-color: #fff; }
+.side a.nav.on .lb small { color: rgba(255,255,255,.8); }
+.side a.nav .air {
+  position: absolute; top: 8px; right: 24px; font: 800 8.5px/1 "AvertaUI", var(--font); font-style: normal; letter-spacing: .18em;
+  color: var(--red); background: #fff; padding: 3px 5px 2px; border-radius: 3px;
+}
+.side .foot { margin-top: auto; padding: 0; border-top: 1px solid var(--line); background: var(--red); overflow: hidden; }
+.side .foot .tick { display: flex; width: max-content; animation: tick 18s linear infinite; }
+.side .foot .tick span { display: block; padding: 7px 0; font: 800 10.5px/1 "AvertaUI", var(--font); letter-spacing: .2em; color: #fff; white-space: nowrap; }
+@keyframes tick { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .side *, .side *::before { animation: none !important; transition: none !important; } }
+@media (max-width: 900px) {
+  .side { padding: 0; }
+  .side .clock, .side .rd-h { display: none; }
+  .side .rundown { display: flex; width: 100%; border: 0; }
+  .side a.nav { flex: 1; grid-template-columns: 1fr; justify-items: center; padding: 8px 4px; border: 0; animation: none; }
+  .side a.nav > svg { display: block; width: 20px; height: 20px; }
+  .side a.nav .no, .side a.nav .lb small, .side a.nav .air { display: none; }
+  .side a.nav .lb b { font-size: 11px; margin-top: 3px; }
+  .side a.nav.on::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+}
