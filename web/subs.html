@@ -6,7 +6,7 @@
 <title>ESPRESSO ΥΠΟΤΙΤΛΟΙ</title>
 <link rel="icon" href="e-box.png">
 <style>
-  @font-face { font-family: "AvertaSubs"; src: url("averta-subs-extrabold.otf") format("opentype"); font-weight: 800; }
+  @font-face { font-family: "AvertaSubs"; src: url("averta-extrabold.otf") format("opentype"); font-weight: 800; }
   :root { --red:#ED1C24; --bg:#141414; --panel:#1f1f1f; --line:#333; --txt:#f2f2f2; --mute:#9a9a9a; }
   * { box-sizing: border-box; }
   [hidden] { display:none !important; }
@@ -84,6 +84,9 @@
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:2px 0">
     <div class="row2"><label class="h" for="perCue">Λέξεις ανά υπότιτλο</label>
       <select id="perCue"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+    <div class="row2"><label class="h" for="ypos">Ύψος υποτίτλων</label><span class="hint" id="yposV" style="margin-left:auto"></span></div>
+    <input type="range" id="ypos" min="10" max="95" step="0.5" value="78.8" style="accent-color:var(--red)">
+    <p class="hint" style="margin-top:-6px">Ή σύρε τους υποτίτλους πάνω-κάτω μέσα στο βίντεο.</p>
     <label class="row2" style="font-size:14px"><input type="checkbox" id="outro" checked> Βάλε και το outro στο τέλος</label>
     <button class="main" id="render" disabled>Φτιάξε το βίντεο με υπότιτλους</button>
     <div class="warn" id="warn">Το βίντεο γράφεται σε πραγματικό χρόνο — θέλει όσο κρατάει. Μείνε σε αυτή την καρτέλα μέχρι να τελειώσει.</div>
@@ -159,6 +162,7 @@ async function pick(f) {
   }
   file = f; if (fileURL) URL.revokeObjectURL(fileURL); fileURL = url;
   cv.width = video.videoWidth; cv.height = video.videoHeight;
+  setY(defaultY(), false);
   $("info").innerHTML = `<b>${esc(f.name)}</b><br>${video.videoWidth}×${video.videoHeight} · ${fmtShort(video.duration)}`;
   cues = []; sel = null; renderEditor();
   $("go").disabled = false; $("play").disabled = false; $("seek").disabled = false;
@@ -169,8 +173,8 @@ async function pick(f) {
 }
 
 // ---------- subtitle look (measured from the "Παρτάρες" reference, 1080×1920) ----------
-// Averta ExtraBold 68.5px, white with dark outline; active word in a red box (#F40202) 66px tall; centre at 78.8 % of height.
-const STYLE = { fs:68.5, boxH:66, pad:10, radius:6, stroke:7, red:"#F40202", yV:0.7878, yH:0.84, maxW:0.86 };
+// Averta ExtraBold (upright) 63.5px, white with dark outline; active word in a red box (#F40202) 66px tall; centre at 78.8 % of height.
+const STYLE = { fs:63.5, boxH:66, pad:11, radius:6, stroke:7, red:"#F40202", yV:0.7878, yH:0.84, maxW:0.86 };
 function cueEnd(i) {
   const c = cues[i], last = c.words[c.words.length - 1], next = cues[i + 1];
   if (next && next.words[0].s - last.e < 1.2) return next.words[0].s;
@@ -189,9 +193,9 @@ function drawSubs(c2, W, H, t) {
   let sp = c2.measureText(" ").width, ws = words.map(w => c2.measureText(w.w).width);
   let total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
   const maxW = W * STYLE.maxW;
-  if (total > maxW) { const f = maxW / total; fs *= f; sp *= f; ws = ws.map(x => x * f); total = maxW; c2.font = `800 ${fs}px "AvertaSubs", sans-serif`; }
+  if (total > maxW && words.length === 1) { const f = maxW / total; fs *= f; sp *= f; ws = ws.map(x => x * f); total = maxW; c2.font = `800 ${fs}px "AvertaSubs", sans-serif`; }
   const s = fs / STYLE.fs;                     // scale of box metrics with the (possibly shrunk) font
-  const cy = H * (W < H ? STYLE.yV : STYLE.yH);
+  const cy = H * yPos / 100;
   const base = cy + 23.5 * s, top = cy - STYLE.boxH / 2 * s;
   let act = -1;
   for (let j = 0; j < words.length; j++) {
@@ -212,10 +216,34 @@ function drawSubs(c2, W, H, t) {
   words.forEach((w, j) => c2.fillText(w.w, xs[j], base));
   c2.restore();
 }
+function drawSample(c2, W, H) {   // shows where subtitles will sit while moving them
+  const keep = cues; cues = [{ words: [{ w: "Εδώ θα", s: 0, e: 1 }, { w: "είναι οι", s: 1, e: 2 }, { w: "υπότιτλοι", s: 2, e: 3 }] }];
+  drawSubs(c2, W, H, 0.5); cues = keep;
+}
 function drawFrame(c2, v, W, H) {
   const s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
   c2.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
 }
+
+// ---------- subtitle height ----------
+let yPos = 78.8, guideUntil = 0;
+function setY(v, guide) {
+  yPos = Math.max(10, Math.min(95, +v)); $("ypos").value = yPos; $("yposV").textContent = yPos.toFixed(1) + " %";
+  try { localStorage.setItem("subsY_" + (cv.width < cv.height ? "v" : "h"), yPos); } catch {}
+  if (guide) guideUntil = performance.now() + 1500;
+  draw(); if (guide) setTimeout(draw, 1550);
+}
+function defaultY() {
+  const vert = cv.width < cv.height, saved = parseFloat(localStorage.getItem("subsY_" + (vert ? "v" : "h")) || "");
+  return isNaN(saved) ? (vert ? 78.8 : 84) : saved;
+}
+$("ypos").oninput = e => setY(e.target.value, true);
+let dragging = false;
+const yFromEvent = e => { const r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height * 100; };
+cv.addEventListener("pointerdown", e => { if (!video.videoWidth || cv.hidden) return; dragging = true; cv.setPointerCapture(e.pointerId); setY(yFromEvent(e), true); });
+cv.addEventListener("pointermove", e => { if (dragging) setY(yFromEvent(e), true); });
+cv.addEventListener("pointerup", () => dragging = false);
+cv.style.cursor = "ns-resize";
 
 // ---------- preview player ----------
 let lastActive = -2;
@@ -223,7 +251,8 @@ function draw() {
   if (!video.videoWidth) return;
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   drawFrame(ctx, video, cv.width, cv.height);
-  drawSubs(ctx, cv.width, cv.height, video.currentTime);
+  if (activeCue(video.currentTime) >= 0) drawSubs(ctx, cv.width, cv.height, video.currentTime);
+  else if (performance.now() < guideUntil) drawSample(ctx, cv.width, cv.height);
   $("tc").textContent = fmt(video.currentTime);
   if (video.duration) $("seek").value = Math.round(video.currentTime / video.duration * 1000);
   const a = activeCue(video.currentTime);
@@ -253,7 +282,8 @@ document.addEventListener("keydown", e => {
 });
 function showPreview() { cv.hidden = false; $("out").hidden = true; $("player").style.display = ""; }
 function seekTo(t) { showPreview(); video.pause(); video.currentTime = Math.max(0, t); }
-document.fonts.load('800 67px "AvertaSubs"').then(draw);
+document.fonts.load('800 64px "AvertaSubs"').then(draw);
+$("yposV").textContent = yPos.toFixed(1) + " %";
 
 // ---------- audio → Whisper ----------
 function wavB64(pcm, rate) {
@@ -345,6 +375,16 @@ function group(words) {
   if (cur.length) out.push({ words: cur });
   return out;
 }
+function fitCues() {          // never two lines: a phrase that does not fit is split into more subtitles
+  const maxW = cv.width * STYLE.maxW, out = [];
+  for (const c of cues) {
+    let cur = [];
+    for (const w of c.words) { if (cur.length && textWidth([...cur, w]) > maxW) { out.push({ words: cur }); cur = []; } cur.push(w); }
+    if (cur.length) out.push({ words: cur });
+  }
+  if (out.length !== cues.length) sel = null;
+  cues = out;
+}
 $("perCue").onchange = () => { if (!cues.length) return; cues = group(cues.flatMap(c => c.words)); sel = null; renderEditor(); draw(); };
 
 // ---------- editor ----------
@@ -393,7 +433,7 @@ ed.addEventListener("click", e => {
     const n = before ? before.split(/\s+/).length : 0, ws = cues[i].words;
     if (n > 0 && n < ws.length) { cues.splice(i, 1, { words: ws.slice(0, n) }, { words: ws.slice(n) }); sel = null; renderEditor(); draw(); }
   } else if (a === "merge" && i < cues.length - 1) {
-    cues[i].words.push(...cues[i + 1].words); cues.splice(i + 1, 1); sel = null; renderEditor(); draw();
+    cues[i].words.push(...cues[i + 1].words); cues.splice(i + 1, 1); sel = null; fitCues(); renderEditor(); draw();
   } else if (a === "del") {
     cues.splice(i, 1); sel = null; renderEditor(); draw();
   } else if (a === "add") {
@@ -408,13 +448,13 @@ ed.addEventListener("click", e => {
 ed.addEventListener("change", e => {
   const cueEl = e.target.closest(".cue"); if (!cueEl) return;
   const i = +cueEl.dataset.i;
-  if (e.target.classList.contains("txt")) { retext(i, e.target.value); sel = null; renderEditor(); draw(); return; }
+  if (e.target.classList.contains("txt")) { retext(i, e.target.value); sel = null; fitCues(); renderEditor(); draw(); return; }
   const k = e.target.dataset.k; if (!k || !sel) return;
   const w = cues[i].words[sel.wi];
   if (k === "w") { const v = e.target.value.trim(); if (v) w.w = v.replace(/\s+/g, " "); }
   if (k === "s") { const v = parseFloat(e.target.value); if (!isNaN(v)) { w.s = Math.max(0, v); if (w.e < w.s + 0.05) w.e = w.s + 0.05; } }
   if (k === "e") { const v = parseFloat(e.target.value); if (!isNaN(v)) w.e = Math.max(w.s + 0.05, v); }
-  fixOrder(i); renderEditor(); draw(); if (k !== "w") seekTo(w.s);
+  fixOrder(i); if (k === "w") fitCues(); renderEditor(); draw(); if (k !== "w") seekTo(w.s);
 });
 ed.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
 function fixOrder(i) { cues[i].words.sort((a, b) => a.s - b.s); cues.sort((a, b) => a.words[0].s - b.words[0].s); }
