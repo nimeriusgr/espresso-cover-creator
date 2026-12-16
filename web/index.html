@@ -46,7 +46,8 @@
   button.mini { padding:4px 8px; font-size:12px; }
   /* ESPRESSO STUDIO layout */
   main { grid-template-columns: 360px 1fr; gap:22px; }
-  .previews { display:grid; grid-template-columns: repeat(2, max-content); gap:20px; justify-content:start; }
+  .previews { display:grid; grid-template-columns: repeat(2, max-content); gap:20px; justify-content:start; align-items:start; }
+  .card.f45 { grid-column: 1 / -1; }
   @media (max-width: 1250px) { .previews { grid-template-columns: 1fr; } }
   .card { background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line); border-radius:16px; padding:16px; gap:12px; }
   .card h2 { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
@@ -97,8 +98,9 @@
       </div>
     </div>
 
-    <button class="main" id="dlBoth" disabled>Κατέβασε και τα 2</button>
+    <button class="main" id="dlBoth" disabled>Κατέβασε και τα 3</button>
     <button class="sec social" id="toSocial" disabled><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg> Στείλε στο Social</button>
+    <button class="sec social" id="toThumb" disabled title="Το 9:16 και το 4:5 μπαίνουν ως thumbnail βίντεο στο Social"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m10 8 6 4-6 4z"/></svg> Στείλε ως thumbnail βίντεο</button>
     <p class="hint">Στα previews: σύρε τη φωτογραφία για να τη μετακινήσεις, ροδέλα ή slider για zoom.</p>
   </section>
 
@@ -117,6 +119,13 @@
       <div class="ctrl">Γράμματα <input type="range" id="fTT" min="40" max="260" value="74"> <span id="fvTT" class="fv"></span> <button class="sec mini" data-auto="TT">Auto</button></div>
       <button class="sec" id="dlTT" disabled>Κατέβασε TikTok</button>
     </div>
+    <div class="card f45">
+      <h2>Feed 4:5 · 1080×1350</h2>
+      <canvas id="cF45" width="1080" height="1350"></canvas>
+      <div class="ctrl">Zoom <input type="range" id="zF45" min="100" max="300" value="100"></div>
+      <div class="ctrl">Γράμματα <input type="range" id="fF45" min="30" max="200" value="52"> <span id="fvF45" class="fv"></span> <button class="sec mini" data-auto="F45">Auto</button></div>
+      <button class="sec" id="dlF45" disabled>Κατέβασε 4:5</button>
+    </div>
   </section>
 </main>
 </div></div>
@@ -131,6 +140,9 @@ const LAYOUTS = {
   IG: { w:1080, h:1920, photo:{x:0,y:0,w:1080,h:1358},
         capH:40, pitch:67, centerY:1507, maxW:1000, box:{top:1385, bottom:1700},
         logo:{cx:540, y:1748, w:304} },
+  F45:{ w:1080, h:1350, photo:{x:0,y:0,w:1080,h:880},
+        capH:36, pitch:60, centerY:1030, maxW:1000, box:{top:902, bottom:1170},
+        logo:{cx:540, y:1212, w:262} },
   TT: { w:1450, h:1920, photo:{x:0,y:0,w:1450,h:1920},
         capH:52, pitch:88, centerY:1551, maxW:1330, box:{top:1290, bottom:1850},
         fade:{from:1080, to:1400}, ebox:{x:0,y:125,w:231,h:231} }
@@ -138,9 +150,9 @@ const LAYOUTS = {
 
 const state = {
   img: null,                         // ImageBitmap/HTMLImageElement/canvas
-  view: { IG:{zoom:1,dx:0,dy:0}, TT:{zoom:1,dx:0,dy:0} },
+  view: { IG:{zoom:1,dx:0,dy:0}, TT:{zoom:1,dx:0,dy:0}, F45:{zoom:1,dx:0,dy:0} },
   black: null,                       // Set of line indexes that are black (null = default: last line)
-  fontPx: { IG:null, TT:null }       // manual title font size in px (null = auto)
+  fontPx: { IG:null, TT:null, F45:null }   // manual title font size in px (null = auto)
 };
 
 const logo = new Image(); logo.src = "logo-white.png";
@@ -248,12 +260,12 @@ function wrapLine(ctx, line, maxW) {
   return out;
 }
 
-function renderIG() {
-  const L = LAYOUTS.IG, ctx = $("cIG").getContext("2d");
+function renderIG(key = "IG") {
+  const L = LAYOUTS[key], ctx = $("c" + key).getContext("2d");
   ctx.fillStyle = RED; ctx.fillRect(0, 0, L.w, L.h);
-  drawPhoto(ctx, L, state.view.IG);
+  drawPhoto(ctx, L, state.view[key]);
   ctx.fillStyle = RED; ctx.fillRect(0, L.photo.h, L.w, L.h - L.photo.h);
-  drawTitle(ctx, L, "IG");
+  drawTitle(ctx, L, key);
   if (logo.complete && logo.naturalWidth) {
     const lw = L.logo.w, lh = lw * logo.naturalHeight / logo.naturalWidth;
     ctx.drawImage(logo, L.logo.cx - lw/2, L.logo.y, lw, lh);
@@ -274,14 +286,16 @@ function renderTT() {
   drawTitle(ctx, L, "TT");
 }
 
+const renderF45 = () => renderIG("F45");
+const R = { IG: () => renderIG(), TT: renderTT, F45: renderF45 };
 function renderAll() {
-  renderLineButtons(); renderIG(); renderTT();
+  renderLineButtons(); renderIG(); renderTT(); renderF45();
   const ok = !!state.img;
-  $("dlIG").disabled = $("dlTT").disabled = $("dlBoth").disabled = $("toSocial").disabled = !ok;
+  $("dlIG").disabled = $("dlTT").disabled = $("dlF45").disabled = $("dlBoth").disabled = $("toSocial").disabled = $("toThumb").disabled = !ok;
 }
 
 // ---------- input: image / video ----------
-function resetViews() { state.view = { IG:{zoom:1,dx:0,dy:0}, TT:{zoom:1,dx:0,dy:0} }; $("zIG").value = $("zTT").value = 100; }
+function resetViews() { state.view = { IG:{zoom:1,dx:0,dy:0}, TT:{zoom:1,dx:0,dy:0}, F45:{zoom:1,dx:0,dy:0} }; $("zIG").value = $("zTT").value = $("zF45").value = 100; }
 
 function loadFile(f) {
   if (!f) return;
@@ -329,7 +343,7 @@ function attachPan(key, canvas, zoomInput) {
     state.view[key].dx += (e.clientX - drag.x) * k;
     state.view[key].dy += (e.clientY - drag.y) * k;
     drag = { x:e.clientX, y:e.clientY };
-    key === "IG" ? renderIG() : renderTT();
+    R[key]();
   });
   canvas.addEventListener("pointerup", () => drag = null);
   canvas.addEventListener("wheel", e => {
@@ -337,16 +351,17 @@ function attachPan(key, canvas, zoomInput) {
     const z = Math.max(100, Math.min(300, +zoomInput.value - Math.sign(e.deltaY) * 5));
     zoomInput.value = z; zoomInput.oninput();
   }, { passive:false });
-  zoomInput.oninput = () => { state.view[key].zoom = zoomInput.value / 100; key === "IG" ? renderIG() : renderTT(); };
+  zoomInput.oninput = () => { state.view[key].zoom = zoomInput.value / 100; R[key](); };
 }
-["IG","TT"].forEach(k => {
-  $("f" + k).addEventListener("input", e => { state.fontPx[k] = +e.target.value; k === "IG" ? renderIG() : renderTT(); });
+["IG","TT","F45"].forEach(k => {
+  $("f" + k).addEventListener("input", e => { state.fontPx[k] = +e.target.value; R[k](); });
 });
 document.querySelectorAll("[data-auto]").forEach(b => b.onclick = () => {
-  const k = b.dataset.auto; state.fontPx[k] = null; k === "IG" ? renderIG() : renderTT();
+  const k = b.dataset.auto; state.fontPx[k] = null; R[k]();
 });
 attachPan("IG", $("cIG"), $("zIG"));
 attachPan("TT", $("cTT"), $("zTT"));
+attachPan("F45", $("cF45"), $("zF45"));
 
 // ---------- download ----------
 function download(canvas, name) {
@@ -358,12 +373,17 @@ function download(canvas, name) {
 }
 $("dlIG").onclick = () => download($("cIG"), "THUMBNAIL INSTAGRAM.png");
 $("dlTT").onclick = () => download($("cTT"), "THUMBNAIL TIKTOK.png");
+$("dlF45").onclick = () => download($("cF45"), "THUMBNAIL FEED 4x5.png");
+$("toThumb").onclick = async () => {
+  const blob = c => new Promise(r => c.toBlob(r, "image/jpeg", 0.95));
+  await Studio.sendToSocial([], "", { r916: await blob($("cIG")), r45: await blob($("cF45")) });
+};
 $("toSocial").onclick = async () => {
   const blob = c => new Promise(r => c.toBlob(r, "image/jpeg", 0.95));   // Instagram accepts only JPG
   const caption = $("title").value.split("\n").map(l => l.trim()).filter(Boolean).join(" ");
   await Studio.sendToSocial([{ blob: await blob($("cIG")), name: "COVER INSTAGRAM.jpg" }, { blob: await blob($("cTT")), name: "COVER TIKTOK.jpg" }], caption);
 };
-$("dlBoth").onclick = () => { download($("cIG"), "THUMBNAIL INSTAGRAM.png"); setTimeout(() => download($("cTT"), "THUMBNAIL TIKTOK.png"), 400); };
+$("dlBoth").onclick = () => { download($("cIG"), "THUMBNAIL INSTAGRAM.png"); setTimeout(() => download($("cTT"), "THUMBNAIL TIKTOK.png"), 400); setTimeout(() => download($("cF45"), "THUMBNAIL FEED 4x5.png"), 800); };
 
 $("title").addEventListener("input", () => { state.black = null; renderAll(); });
 logo.onload = ebox.onload = () => renderAll();

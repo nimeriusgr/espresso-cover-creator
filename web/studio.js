@@ -26,16 +26,21 @@
     const t = d.transaction("outbox", mode), s = t.objectStore("outbox"), req = fn(s);
     t.oncomplete = () => ok(req && req.result); t.onerror = () => no(t.error); }); };
 
+  const get = k => tx("readonly", s => s.get(k));
+  const put = (k, v) => tx("readwrite", s => s.put(v, k));
   window.Studio = {
-    // Put finished files in the outbox and open the Social page. files: [{blob, name}]
-    async sendToSocial(files, caption = "") {
-      await tx("readwrite", s => s.put({ files, caption, at: Date.now() }, "pending"));
+    // The Social page keeps one draft post (files, thumbnails, caption) until it is scheduled.
+    async getDraft() { return (await get("draft").catch(() => null)) || { files: [], thumbs: {}, caption: "" }; },
+    async saveDraft(d) { await put("draft", d).catch(() => {}); },
+    // Add files and/or thumbnails to the draft and open the Social page. files: [{blob, name}], thumbs: {r916, r45} blobs
+    async sendToSocial(files = [], caption = "", thumbs = null) {
+      const d = await this.getDraft();
+      d.files = [...(d.files || []), ...files];
+      if (thumbs) d.thumbs = { ...(d.thumbs || {}), ...thumbs };
+      if (caption && !d.caption) d.caption = caption;
+      d.note = files.length ? "Τα αρχεία ήρθαν από το Studio" : "Τα thumbnails ήρθαν από τα Covers";
+      await this.saveDraft(d);
       location.href = "social.html";
-    },
-    async takePending() {
-      const v = await tx("readonly", s => s.get("pending"));
-      if (v) await tx("readwrite", s => s.delete("pending"));
-      return v || null;
     },
     toast(msg) {
       let t = document.querySelector(".toast");

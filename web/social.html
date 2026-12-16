@@ -160,12 +160,12 @@ function showComposer() {
   let tslot = null;
   for (const [id, k] of [["t916", "r916"], ["t45", "r45"]]) {
     const el = $(id);
-    el.onclick = e => { if (e.target.classList.contains("x")) { thumbs[k] = null; drawThumbs(); return; } tslot = k; $("tfile").click(); };
+    el.onclick = e => { if (e.target.classList.contains("x")) { thumbs[k] = null; drawThumbs(); saveDraft(); return; } tslot = k; $("tfile").click(); };
     el.ondragover = e => e.preventDefault();
     el.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setThumb(k, f); };
   }
   $("tfile").onchange = e => { if (e.target.files[0] && tslot) setThumb(tslot, e.target.files[0]); e.target.value = ""; };
-  $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; };
+  let capT; $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; clearTimeout(capT); capT = setTimeout(saveDraft, 400); };
   if ($("client")) $("client").onchange = () => { client = state.clients.find(c => c.id === $("client").value); drawPlats(); drawUpcoming(); };
   $("send").onclick = save;
   if (window._pendingCaption) { $("caption").value = window._pendingCaption; window._pendingCaption = ""; $("caption").oninput(); }
@@ -178,7 +178,7 @@ function add(list) {
     if (f.size > 100 * 1048576) { Studio.toast(`Το «${f.name}» ξεπερνά τα 100 MB.`); continue; }
     files.push({ blob: f, name: f.name, type: f.type, url: URL.createObjectURL(f) });
   }
-  drawFiles(); drawPlats();
+  drawFiles(); drawPlats(); saveDraft();
 }
 function drawFiles() {
   const box = $("files"); if (!box) return;
@@ -188,13 +188,13 @@ function drawFiles() {
     const isV = f.type.startsWith("video/");
     d.innerHTML = `${isV ? `<video src="${f.url}" muted playsinline preload="metadata"></video>` : `<img src="${f.url}" alt="">`}
       <div class="meta">${esc(f.name)} · ${(f.blob.size / 1048576).toFixed(1)} MB</div><button class="x" title="Αφαίρεση">×</button>`;
-    d.querySelector(".x").onclick = () => { URL.revokeObjectURL(f.url); files.splice(i, 1); drawFiles(); drawPlats(); };
+    d.querySelector(".x").onclick = () => { URL.revokeObjectURL(f.url); files.splice(i, 1); drawFiles(); drawPlats(); saveDraft(); };
     box.appendChild(d);
   });
 }
 function setThumb(k, f) {
   if (!f.type.startsWith("image/")) { Studio.toast("Το thumbnail πρέπει να είναι εικόνα."); return; }
-  thumbs[k] = { blob: f, url: URL.createObjectURL(f) }; drawThumbs();
+  thumbs[k] = { blob: f, url: URL.createObjectURL(f) }; drawThumbs(); saveDraft();
 }
 function drawThumbs() {
   for (const [id, k, label] of [["t916", "r916", "9:16"], ["t45", "r45", "4:5"]]) {
@@ -309,6 +309,8 @@ async function save() {
     res.innerHTML = `<ul class="res">${lines.join("")}</ul>`;
     msg.className = "status ok"; msg.textContent = "Έτοιμο.";
     Studio.toast(`${ok} post αποθηκεύτηκαν ✓`);
+    files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
+    await Studio.saveDraft({ files: [], thumbs: {}, caption: "" });
     state = await api("state"); drawUpcoming();
   } catch (e) {
     if (e.status === 401) return showLogin("Η σύνδεση έληξε. Συνδέσου ξανά.");
@@ -328,11 +330,18 @@ async function boot() {
   $("out").onclick = async () => { await api("logout", { method:"POST" }).catch(() => {}); showLogin(); };
   showComposer();
 }
+// The draft survives page changes: files/thumbnails sent from Covers and Υπότιτλοι are added to it.
+let draftNote = "";
+const saveDraft = () => Studio.saveDraft({ files: files.map(f => ({ blob: f.blob, name: f.name })),
+  thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null }, caption: $("caption") ? $("caption").value : window._pendingCaption || "" });
 (async () => {
-  const p = await Studio.takePending().catch(() => null);
-  if (p) { files = p.files.map(f => ({ blob: f.blob, name: f.name, type: f.blob.type, url: URL.createObjectURL(f.blob) })); window._pendingCaption = p.caption || ""; }
+  const d = await Studio.getDraft();
+  files = (d.files || []).map(f => ({ blob: f.blob, name: f.name, type: f.blob.type, url: URL.createObjectURL(f.blob) }));
+  for (const k of ["r916", "r45"]) if (d.thumbs?.[k]) thumbs[k] = { blob: d.thumbs[k], url: URL.createObjectURL(d.thumbs[k]) };
+  window._pendingCaption = d.caption || ""; draftNote = d.note || "";
+  if (d.note) { delete d.note; Studio.saveDraft(d); }
   await boot();
-  if (p && $("files")) Studio.toast("Τα αρχεία ήρθαν από το Studio");
+  if (draftNote && $("files")) Studio.toast(draftNote);
 })();
 </script>
 </body>
