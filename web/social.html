@@ -26,6 +26,10 @@
   .thumb.r45 { width:150px; aspect-ratio: 4 / 5; }
   .thumb:hover { border-color:var(--red); }
   textarea#caption { min-height:140px; width:100%; resize:vertical; }
+  #ytWrap[hidden] { display:none; }
+  #ytWrap { display:flex; flex-direction:column; gap:12px; }
+  input#yttitle { width:100%; box-sizing:border-box; }
+  .count.over { color:#ff8a8a; }
   .count { font-size:12px; color:var(--mute-2); text-align:right; margin-top:-8px; font-variant-numeric:tabular-nums; }
   .plats { display:flex; flex-direction:column; gap:8px; }
   .plat { display:grid; grid-template-columns: 20px 34px 1fr 118px; gap:10px; align-items:center; padding:9px 11px; border:1px solid var(--line-2); border-radius:12px; background:var(--bg); }
@@ -134,6 +138,11 @@ function showComposer() {
       <label class="h" for="caption">Κείμενο</label>
       <textarea id="caption" placeholder="Γράψε το κείμενο του post…"></textarea>
       <div class="count" id="count">0 χαρακτήρες</div>
+      <div id="ytWrap" hidden>
+        <label class="h" for="yttitle">Τίτλος YouTube</label>
+        <input type="text" id="yttitle" maxlength="100" placeholder="Ο τίτλος του βίντεο στο YouTube (έως 100 χαρακτήρες)">
+        <div class="count" id="ytcount">0 / 100</div>
+      </div>
     </section>
   </div>
   <div class="col">
@@ -145,10 +154,10 @@ function showComposer() {
         <div class="fld"><label class="h" for="time">Ώρα</label><input type="time" id="time"></div>
       </div>
       <div class="fld"><label class="h" for="pstatus">Κατάσταση</label><select id="pstatus">
-        <option value="now">Τώρα · δημοσιεύεται αμέσως</option>
-        <option value="scheduled" selected>Προγραμματισμένο · βγαίνει αυτόματα στην ώρα του</option>
+        <option value="now" selected>Τώρα · δημοσιεύεται αμέσως</option>
+        <option value="scheduled">Προγραμματισμένο · βγαίνει αυτόματα στην ώρα του</option>
         <option value="draft">Προσχέδιο · δεν βγαίνει ακόμα</option></select></div>
-      <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Προγραμμάτισε</button>
+      <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Δημοσίευσε τώρα</button>
       <div class="status" id="status"></div><div id="res"></div>
     </section>
     <section class="panel">
@@ -173,7 +182,10 @@ function showComposer() {
     el.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setThumb(k, f); };
   }
   $("tfile").onchange = e => { if (e.target.files[0] && tslot) setThumb(tslot, e.target.files[0]); e.target.value = ""; };
-  let capT; $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; clearTimeout(capT); capT = setTimeout(saveDraft, 400); };
+  let capT; $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; clearTimeout(capT); capT = setTimeout(saveDraft, 400); fillYt(); };
+  $("yttitle").oninput = () => { ytAuto = !$("yttitle").value.trim() || $("yttitle").value === ytFromCaption(); ytCount(); };
+  $("yttitle").onblur = () => { if (!$("yttitle").value.trim()) { ytAuto = true; fillYt(); } };
+  $("plats").onchange = e => { if (e.target.dataset.p === "youtube") showYt(); };
   $("send").onclick = save;
   const btnLabel = () => {
     const now = $("pstatus").value === "now";
@@ -240,7 +252,18 @@ function drawPlats() {
       <span><span class="nm">${p.name}</span><span class="acc${ok ? "" : " no"}">${acc ? esc(acc.username ? "@" + acc.username : acc.name) + (acc.problem ? " · " + esc(acc.problem) : "") : "Δεν έχει συνδεθεί λογαριασμός"}</span></span>
       <select data-f="${p.id}">${formatsFor(p.id).map(f => `<option value="${f}">${FORMAT_NAMES[f] || f}</option>`).join("")}</select></label>`;
   }).join("");
+  showYt();
 }
+// ---------- YouTube title: follows the first line of the text until it is edited by hand ----------
+let ytAuto = true;
+function ytFromCaption() {
+  const t = ($("caption").value.split("\n").map(l => l.trim()).find(Boolean) || "").replace(/\s+/g, " ");
+  const ch = [...t];
+  return ch.length > 100 ? ch.slice(0, 99).join("").replace(/\s+\S*$/, "") + "…" : t;
+}
+function ytCount() { const n = [...$("yttitle").value].length; $("ytcount").textContent = `${n} / 100`; $("ytcount").classList.toggle("over", n >= 100); }
+function fillYt() { if ($("yttitle") && ytAuto) { $("yttitle").value = ytFromCaption(); ytCount(); } }
+function showYt() { const on = !!document.querySelector('[data-p="youtube"]:checked'); $("ytWrap").hidden = !on; if (on) fillYt(); }
 function drawUpcoming() {
   const box = $("up"); if (!box || !client) return;
   const today = new Date().toISOString().slice(0, 10);
@@ -313,7 +336,8 @@ async function save() {
     const lines = []; let ok = 0;
     for (const c of chosen) {
       const name = PLATS.find(p => p.id === c.platform).name;
-      const post = { clientId: client.id, date, time, platform: c.platform, format: c.format, caption, topic: caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO", media };
+      const topic = c.platform === "youtube" && $("yttitle").value.trim() ? $("yttitle").value.trim() : caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO";
+      const post = { clientId: client.id, date, time, platform: c.platform, format: c.format, caption, topic, media };
       const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }) });
       if (now) {
         try {
@@ -335,7 +359,7 @@ async function save() {
     res.innerHTML = `<ul class="res">${lines.join("")}</ul>`;
     msg.className = "status ok"; msg.textContent = "Έτοιμο.";
     Studio.toast(`${ok} post αποθηκεύτηκαν ✓`);
-    files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
+    files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; ytAuto = true; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
     await Studio.saveDraft({ files: [], thumbs: {}, caption: "" });
     state = await api("state"); drawUpcoming();
   } catch (e) {
