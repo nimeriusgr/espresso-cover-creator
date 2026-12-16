@@ -133,12 +133,13 @@ function showComposer() {
       <label class="h">Κανάλια</label>
       ${state.clients.length > 1 ? `<div class="fld"><select id="client">${state.clients.map(c => `<option value="${esc(c.id)}"${c === client ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>` : ""}
       <div class="plats" id="plats"></div>
-      <div class="row">
+      <div class="row" id="when">
         <div class="fld"><label class="h" for="date">Ημερομηνία</label><input type="date" id="date"></div>
         <div class="fld"><label class="h" for="time">Ώρα</label><input type="time" id="time"></div>
       </div>
       <div class="fld"><label class="h" for="pstatus">Κατάσταση</label><select id="pstatus">
-        <option value="scheduled">Προγραμματισμένο · βγαίνει αυτόματα στην ώρα του</option>
+        <option value="now">Τώρα · δημοσιεύεται αμέσως</option>
+        <option value="scheduled" selected>Προγραμματισμένο · βγαίνει αυτόματα στην ώρα του</option>
         <option value="draft">Προσχέδιο · δεν βγαίνει ακόμα</option></select></div>
       <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Προγραμμάτισε</button>
       <div class="status" id="status"></div><div id="res"></div>
@@ -168,6 +169,12 @@ function showComposer() {
   let capT; $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; clearTimeout(capT); capT = setTimeout(saveDraft, 400); };
   if ($("client")) $("client").onchange = () => { client = state.clients.find(c => c.id === $("client").value); drawPlats(); drawUpcoming(); };
   $("send").onclick = save;
+  const btnLabel = () => {
+    const now = $("pstatus").value === "now";
+    $("when").style.display = now ? "none" : "";
+    $("send").lastChild.textContent = now ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
+  };
+  $("pstatus").onchange = btnLabel; btnLabel();
   if (window._pendingCaption) { $("caption").value = window._pendingCaption; window._pendingCaption = ""; $("caption").oninput(); }
   drawFiles(); drawThumbs(); drawPlats(); drawUpcoming();
 }
@@ -270,7 +277,10 @@ async function upload(blob, name, dim) {
 async function save() {
   const btn = $("send"), msg = $("status"), res = $("res");
   const chosen = [...document.querySelectorAll("[data-p]:checked")].map(c => ({ platform: c.dataset.p, format: document.querySelector(`[data-f="${c.dataset.p}"]`).value }));
-  const date = $("date").value, time = $("time").value, status = $("pstatus").value, caption = $("caption").value.trim();
+  const now = $("pstatus").value === "now", pad = n => String(n).padStart(2, "0"), d0 = new Date();
+  const date = now ? `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}` : $("date").value;
+  const time = now ? `${pad(d0.getHours())}:${pad(d0.getMinutes())}` : $("time").value;
+  const status = now ? "draft" : $("pstatus").value, caption = $("caption").value.trim();
   if (!chosen.length) { msg.className = "status err"; msg.textContent = "Διάλεξε τουλάχιστον ένα κανάλι."; return; }
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
   if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
@@ -299,6 +309,16 @@ async function save() {
       const name = PLATS.find(p => p.id === c.platform).name;
       const post = { clientId: client.id, date, time, platform: c.platform, format: c.format, caption, topic: caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO", media };
       const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }) });
+      if (now) {
+        try {
+          msg.textContent = `Δημοσίευση στο ${name}…`;
+          const { id } = await send("draft");
+          const r = await api(`posts/${id}/publish`, { method:"POST" });
+          const st = r.post?.status; ok++;
+          lines.push(`<li${st === "failed" ? ' class="bad"' : ""}>${name}: ${st === "published" ? "δημοσιεύτηκε ✓" : st === "processing" ? "ανεβαίνει, θα βγει σε λίγα λεπτά ✓" : st === "sent" ? "στάλθηκε ως πρόχειρο στο TikTok ✓" : st === "failed" ? "απέτυχε. " + esc(r.post?.error || "") : esc(STATUS_NAMES[st] || st || "")}</li>`);
+        } catch (e) { if (e.status === 401) throw e; lines.push(`<li class="bad">${name}: ${esc(e.message)}</li>`); }
+        continue;
+      }
       try { await send(status); ok++; lines.push(`<li>${name}: ${status === "scheduled" ? `προγραμματίστηκε για ${esc(date.split("-").reverse().join("/"))} ${esc(time)}` : "αποθηκεύτηκε ως προσχέδιο"} ✓</li>`); }
       catch (e) {
         if (status !== "scheduled") throw e;
