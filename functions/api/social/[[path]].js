@@ -5,7 +5,7 @@ const BACKEND = "https://socialista.nimeriusgr.workers.dev";
 const ALLOWED = [
   ["GET", /^me$/], ["POST", /^login$/], ["POST", /^logout$/], ["GET", /^state$/],
   ["POST", /^media$/], ["POST", /^posts$/], ["POST", /^posts\/[a-z0-9-]+\/publish$/], ["DELETE", /^posts\/[a-z0-9-]+$/],
-  ["DELETE", /^media\/[a-z0-9]+\.[a-z0-9]+$/],
+  ["DELETE", /^media\/[a-z0-9]+\.[a-z0-9]+$/], ["GET", /^tiktok\/creator$/],
 ];
 const OWN_ORIGIN = /^https:\/\/([a-z0-9-]+\.)?espresso-covers\.pages\.dev$|^http:\/\/localhost(:\d+)?$/;
 
@@ -21,7 +21,8 @@ export async function onRequest({ request, params }) {
   const headers = new Headers();
   for (const h of ["content-type", "cookie", "accept"]) { const v = request.headers.get(h); if (v) headers.set(h, v); }
   headers.set("origin", BACKEND);   // the service accepts changes only from its own origin
-  const res = await fetch(`${BACKEND}/api/${path}`, {
+  const qs = method === "GET" ? new URL(request.url).search : "";
+  const res = await fetch(`${BACKEND}/api/${path}${qs}`, {
     method, headers,
     body: method === "GET" ? undefined : request.body,
     redirect: "manual",

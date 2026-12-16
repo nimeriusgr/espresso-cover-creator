@@ -26,7 +26,23 @@
   .thumb.r45 { width:150px; aspect-ratio: 4 / 5; }
   .thumb:hover { border-color:var(--red); }
   textarea#caption { min-height:140px; width:100%; resize:vertical; }
-  #ytWrap[hidden] { display:none; }
+  #ytWrap[hidden], #ttWrap[hidden] { display:none; }
+  /* TikTok: the settings TikTok requires on the posting page */
+  #ttWrap { border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:12px; font-size:13px; }
+  #ttWrap .tth { display:flex; align-items:center; gap:10px; }
+  #ttWrap .tth img { width:34px; height:34px; border-radius:50%; object-fit:cover; background:#222; }
+  #ttWrap .tth b { display:block; font-size:14px; } #ttWrap .tth small { color:var(--mute); }
+  #ttWrap select { width:100%; }
+  #ttWrap .chk { display:flex; gap:16px; flex-wrap:wrap; }
+  #ttWrap label.c { display:flex; align-items:center; gap:6px; cursor:pointer; }
+  #ttWrap label.c.dis { opacity:.4; cursor:not-allowed; }
+  #ttWrap .sw { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  #ttWrap .sub { color:var(--mute); font-size:12px; line-height:1.45; }
+  #ttWrap .disc { display:flex; flex-direction:column; gap:10px; padding-left:4px; }
+  #ttWrap .lab { background:#2a2a2a; border-radius:8px; padding:8px 10px; }
+  #ttWrap .warn { color:#ff8a8a; }
+  #ttWrap a { color:inherit; }
+  #ttWrap .ttl { font-weight:700; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mute); }
   #ytWrap { display:flex; flex-direction:column; gap:12px; }
   input#yttitle { width:100%; box-sizing:border-box; }
   .count.over { color:#ff8a8a; }
@@ -152,6 +168,7 @@ function showComposer() {
     <section class="panel">
       <label class="h">Κανάλια · Espresso</label>
       <div class="plats" id="plats"></div>
+      <div id="ttWrap" hidden></div>
       <div class="row" id="when">
         <div class="fld"><label class="h" for="date">Ημερομηνία</label><input type="date" id="date"></div>
         <div class="fld"><label class="h" for="time">Ώρα</label><input type="time" id="time"></div>
@@ -189,7 +206,7 @@ function showComposer() {
   let capT; $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; clearTimeout(capT); capT = setTimeout(saveDraft, 400); fillYt(); };
   $("yttitle").oninput = () => { ytAuto = !$("yttitle").value.trim() || $("yttitle").value === ytFromCaption(); ytCount(); };
   $("yttitle").onblur = () => { if (!$("yttitle").value.trim()) { ytAuto = true; fillYt(); } };
-  $("plats").onchange = e => { if (e.target.dataset.p === "youtube") showYt(); };
+  $("plats").onchange = e => { if (e.target.dataset.p === "youtube") showYt(); if (e.target.dataset.p === "tiktok") showTT(true); };
   $("send").onclick = () => job ? runJob() : save();
   $("cancel").onclick = () => {
     const b = $("cancel");
@@ -261,7 +278,7 @@ function drawPlats() {
       <span><span class="nm">${p.name}</span><span class="acc${ok ? "" : " no"}">${acc ? esc(acc.username ? "@" + acc.username : acc.name) + (acc.problem ? " · " + esc(acc.problem) : "") : "Δεν έχει συνδεθεί λογαριασμός"}</span></span>
       <select data-f="${p.id}">${formatsFor(p.id).map(f => `<option value="${f}">${FORMAT_NAMES[f] || f}</option>`).join("")}</select></label>`;
   }).join("");
-  showYt();
+  showYt(); showTT();
 }
 // ---------- YouTube title: follows the first line of the text until it is edited by hand ----------
 let ytAuto = true;
@@ -273,6 +290,96 @@ function ytFromCaption() {
 function ytCount() { const n = [...$("yttitle").value].length; $("ytcount").textContent = `${n} / 100`; $("ytcount").classList.toggle("over", n >= 100); }
 function fillYt() { if ($("yttitle") && ytAuto) { $("yttitle").value = ytFromCaption(); ytCount(); } }
 function showYt() { const on = !!document.querySelector('[data-p="youtube"]:checked'); $("ytWrap").hidden = !on; if (on) fillYt(); }
+// ---------- TikTok: posting settings (TikTok's Content Sharing Guidelines) ----------
+// Shown when TikTok is ticked and a video is attached. The creator's nickname, "who can view" with no default,
+// Comment/Duet/Stitch off until ticked, content disclosure, and the Music Usage / Branded Content declaration.
+let tt = null, ttAt = 0, ttLoading = false;
+const tts = { privacy: "", comment: false, duet: false, stitch: false, disclose: false, brandOrganic: false, brandContent: false };
+const TT_PRIV = { PUBLIC_TO_EVERYONE: "Everyone", MUTUAL_FOLLOW_FRIENDS: "Friends", FOLLOWER_OF_CREATOR: "Followers", SELF_ONLY: "Only me" };
+const MUC = '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>';
+const BCP = '<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">Branded Content Policy</a>';
+const ttOn = () => !!document.querySelector('[data-p="tiktok"]:checked');
+const ttVideo = () => files.find(f => (f.type || "").startsWith("video/"));
+const ttDirect = () => ttOn() && tt?.mode === "direct" && !!ttVideo();
+async function ttDuration(f) {
+  if (f.dur == null) { const m = await measure(f); f.dur = m.dur || 0; }
+  return f.dur;
+}
+// What stops a TikTok post right now ("" = nothing).
+function ttProblem() {
+  if (!ttOn()) return "";
+  if (tt?.mode === "error") return `TikTok: ${tt.error} Δοκίμασε ξανά αργότερα.`;
+  if (!ttDirect()) return "";
+  const v = ttVideo();
+  if (tt.maxDuration && v.dur > tt.maxDuration) return `TikTok: this account can post videos up to ${tt.maxDuration} seconds (this one is ${Math.round(v.dur)}).`;
+  if (!tts.privacy) return "TikTok: choose who can view this video.";
+  if (tts.disclose && !tts.brandOrganic && !tts.brandContent) return "You need to indicate if your content promotes yourself, a third party, or both.";
+  if (tts.brandContent && tts.privacy === "SELF_ONLY") return "Branded content visibility cannot be set to private.";
+  return "";
+}
+function ttSendState() {
+  const b = $("send"); if (!b) return;
+  const why = ttProblem();
+  b.disabled = !!jobAbort || (!job && !!why); b.title = job ? "" : why;
+  const w = $("ttWarn"); if (w) w.textContent = why;
+}
+async function showTT(refetch) {
+  const box = $("ttWrap"); if (!box) return;
+  box.hidden = !ttOn();
+  if (box.hidden) return ttSendState();
+  if ((refetch || !tt || Date.now() - ttAt > 30 * 60e3) && !ttLoading) {     // fresh creator info each time TikTok is ticked
+    ttLoading = true; box.innerHTML = '<div class="sub">TikTok: φόρτωση λογαριασμού…</div>';
+    try { tt = await api(`tiktok/creator?client=${encodeURIComponent(client.id)}`); }
+    catch (e) { tt = { mode: "error", error: e.message }; }
+    ttAt = Date.now(); ttLoading = false;
+    if (tt.mode === "direct" && !tt.privacyOptions.includes(tts.privacy)) tts.privacy = "";
+  }
+  const v = ttVideo(); if (v) await ttDuration(v);
+  drawTT();
+}
+function drawTT() {
+  const box = $("ttWrap"); if (!box || box.hidden || ttLoading) return;
+  if (tt?.mode === "error") { box.innerHTML = `<div class="ttl">TikTok</div><div class="warn">${esc(tt.error)}</div><button class="sec" id="ttRetry">Δοκίμασε ξανά</button>`; $("ttRetry").onclick = () => showTT(true); return ttSendState(); }
+  if (!ttDirect()) {
+    box.innerHTML = `<div class="ttl">TikTok</div><div class="sub">${tt?.mode === "inbox"
+      ? "Στέλνεται ως πρόχειρο στα Εισερχόμενα του TikTok και το δημοσιεύεις από το κινητό. Για κατευθείαν δημοσίευση χρειάζεται επανασύνδεση του TikTok με άδεια δημοσίευσης."
+      : ttVideo() ? "" : "Οι φωτογραφίες πηγαίνουν ως πρόχειρο στα Εισερχόμενα του TikTok και τις δημοσιεύεις από το κινητό."}</div>`;
+    return ttSendState();
+  }
+  const photo = false;   // direct posting is used for videos only
+  const opt = (k, lab, dis) => `<label class="c${dis ? " dis" : ""}"><input type="checkbox" data-tt="${k}"${tts[k] && !dis ? " checked" : ""}${dis ? " disabled" : ""}> ${lab}</label>`;
+  const label = tts.brandContent ? "Paid partnership" : tts.brandOrganic ? "Promotional content" : "";
+  box.innerHTML = `
+    <div class="ttl">TikTok</div>
+    <div class="tth">${tt.avatar ? `<img src="${esc(tt.avatar)}" alt="">` : ""}<span><small>Posting to</small><b>${esc(tt.nickname || tt.username)}</b>${tt.username ? `<small>@${esc(tt.username)}</small>` : ""}</span></div>
+    <div><label class="h" for="ttPriv">Who can view this video</label>
+      <select id="ttPriv"><option value=""${tts.privacy ? "" : " selected"} disabled>Select…</option>
+      ${tt.privacyOptions.map(o => { const off = o === "SELF_ONLY" && tts.brandContent; return `<option value="${o}"${tts.privacy === o ? " selected" : ""}${off ? ` disabled title="Branded content visibility cannot be set to private."` : ""}>${TT_PRIV[o] || o}${off ? " (not available for branded content)" : ""}</option>`; }).join("")}</select></div>
+    <div><label class="h">Allow users to</label><div class="chk">
+      ${opt("comment", "Comment", tt.commentDisabled)}${photo ? "" : opt("duet", "Duet", tt.duetDisabled) + opt("stitch", "Stitch", tt.stitchDisabled)}</div></div>
+    <div class="sw"><span><b>Disclose video content</b><div class="sub">Turn on to disclose that this video promotes goods or services in exchange for something of value. Your video could promote yourself, a third party, or both.</div></span>
+      <input type="checkbox" data-tt="disclose"${tts.disclose ? " checked" : ""}></div>
+    ${tts.disclose ? `<div class="disc">
+      ${label ? `<div class="lab">Your video will be labeled as '${label}'</div>` : ""}
+      <label class="c"><input type="checkbox" data-tt="brandOrganic"${tts.brandOrganic ? " checked" : ""}> <span><b>Your brand</b><div class="sub">You are promoting yourself or your own business. This video will be classified as Brand Organic.</div></span></label>
+      <label class="c${tts.privacy === "SELF_ONLY" ? " dis" : ""}" title="${tts.privacy === "SELF_ONLY" ? "Branded content visibility cannot be set to private." : ""}"><input type="checkbox" data-tt="brandContent"${tts.brandContent ? " checked" : ""}${tts.privacy === "SELF_ONLY" ? " disabled" : ""}> <span><b>Branded content</b><div class="sub">You are promoting another brand or a third party. This video will be classified as Branded Content.</div></span></label>
+    </div>` : ""}
+    <div class="sub">By posting, you agree to TikTok's ${tts.disclose && tts.brandContent ? `${BCP} and ${MUC}` : MUC}.</div>
+    <div class="sub">After posting, it may take a few minutes for the video to process and appear on the TikTok profile.</div>
+    <div class="warn" id="ttWarn"></div>`;
+  $("ttPriv").onchange = e => { tts.privacy = e.target.value; drawTT(); };
+  box.querySelectorAll("[data-tt]").forEach(i => i.onchange = () => {
+    tts[i.dataset.tt] = i.checked;
+    if (i.dataset.tt === "disclose" && !i.checked) tts.brandOrganic = tts.brandContent = false;
+    drawTT();
+  });
+  ttSendState();
+}
+function ttChoice() {   // what goes with the TikTok post
+  if (!ttDirect()) return null;
+  return { privacy: tts.privacy, comment: tts.comment && !tt.commentDisabled, duet: tts.duet && !tt.duetDisabled, stitch: tts.stitch && !tt.stitchDisabled,
+    brandOrganic: tts.disclose && tts.brandOrganic, brandContent: tts.disclose && tts.brandContent };
+}
 function drawUpcoming() {
   const box = $("up"); if (!box || !client) return;
   const today = new Date().toISOString().slice(0, 10);
@@ -317,12 +424,12 @@ async function upload(blob, name, dim, signal) {
 // the page continues where it stopped. Posts for "now" are stored as scheduled for this minute: if the page goes away,
 // the service publishes them by itself within 5 minutes, and a publish that has started finishes on the server anyway.
 let job = null, jobAbort = null;
-const RESULT = { published: "δημοσιεύτηκε ✓", processing: "ανεβαίνει, θα βγει σε λίγα λεπτά ✓", sent: "στάλθηκε ως πρόχειρο στο TikTok ✓", publishing: "δημοσιεύεται ✓" };
+const RESULT = { published: "δημοσιεύτηκε ✓", processing: "ανεβαίνει, θα φανεί στο προφίλ σε λίγα λεπτά ✓", sent: "στάλθηκε ως πρόχειρο στο TikTok ✓", publishing: "δημοσιεύεται ✓" };
 const platName = id => PLATS.find(p => p.id === id)?.name || id;
 async function postNow(id) { try { return (await api("state")).posts.find(p => p.id === id) || null; } catch { return null; } }
 function jobUI(running) {
   if (!$("send")) return;
-  $("send").disabled = running; $("cancel").hidden = !job;
+  $("send").disabled = running || (!job && !!ttProblem()); $("cancel").hidden = !job;
   $("send").lastChild.textContent = job && !running ? " Συνέχισε τη δημοσίευση" : $("pstatus").value === "now" ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
 }
 function paintJob() {
@@ -339,11 +446,13 @@ async function save() {
   if (!chosen.length) { msg.className = "status err"; msg.textContent = "Διάλεξε τουλάχιστον ένα κανάλι."; return; }
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
   if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
-  job = { mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(),
+  if (ttProblem()) { msg.className = "status err"; msg.textContent = ttProblem(); return; }
+  job = { tiktok: ttChoice(), mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(),
     files: files.map(f => ({ blob: f.blob, name: f.name, type: f.type })), thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null },
     up: {}, tup: {}, posts: {} };
   await Studio.saveJob(job);
   // the composer is free again; the job has its own copy (Ακύρωση brings it back)
+  Object.assign(tts, { privacy: "", comment: false, duet: false, stitch: false, disclose: false, brandOrganic: false, brandContent: false });
   files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; ytAuto = true; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
   await Studio.saveDraft({ files: [], thumbs: {}, caption: "" });
   runJob();
@@ -383,7 +492,8 @@ async function runJob() {
       const name = platName(c.platform), p = job.posts[c.platform] || (job.posts[c.platform] = {});
       if (p.done) continue;
       const topic = c.platform === "youtube" && job.ytTitle ? job.ytTitle : job.caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO";
-      const post = { clientId: client.id, date: job.date, time: job.time, platform: c.platform, format: c.format, caption: job.caption, topic, media };
+      const post = { clientId: client.id, date: job.date, time: job.time, platform: c.platform, format: c.format, caption: job.caption, topic, media,
+        ...(c.platform === "tiktok" && job.tiktok ? { options: { tiktok: job.tiktok } } : {}) };
       const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }), signal: sig });
       if (!p.id) {
         msg.textContent = `Αποθήκευση για ${name}…`;
