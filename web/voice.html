@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voiceover · ESPRESSO STUDIO</title>
+<link rel="icon" href="e-box.png">
+<link rel="stylesheet" href="studio.css">
+<style>
+  .content { display:flex; flex-direction:column; min-height:100vh; }
+  main.web { flex:1; display:flex; flex-direction:column; padding:0 28px 20px !important; min-height:0; }
+  .frame { flex:1; min-height:calc(100vh - 150px); border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#0b0b0b; }
+  .frame iframe { width:100%; height:100%; min-height:calc(100vh - 150px); border:0; display:block; background:#fff; }
+  .acts { display:flex; gap:8px; align-items:center; }
+  .acts a, .acts button { background:#2b2b2b; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; font:600 13px system-ui, sans-serif; text-decoration:none; }
+  .acts a:hover, .acts button:hover { border-color:#666; }
+  @media (max-width: 800px) { main.web { padding:0 12px 80px !important; } }
+</style>
+</head>
+<body data-page="voice">
+<div class="app"><aside class="side" id="side"></aside>
+<div class="content">
+<div class="topbar"><div><h1>Voiceover</h1><p>Το Magnific μέσα στο Studio. Αν σου ζητήσει σύνδεση και δεν σε κρατάει συνδεδεμένο, άνοιξέ το σε νέα καρτέλα.</p></div>
+  <div class="acts"><button id="reload" title="Ξαναφόρτωσε τη σελίδα του Magnific">↻ Ανανέωση</button>
+    <a id="ext" href="https://www.magnific.com/app/voiceover-generator" target="_blank" rel="noopener">Νέα καρτέλα ↗</a></div></div>
+<main class="web">
+  <div class="frame"><iframe id="web" src="https://www.magnific.com/app/voiceover-generator" title="Magnific Voiceover"
+    allow="clipboard-read; clipboard-write; microphone; autoplay; fullscreen; downloads"></iframe></div>
+</main>
+</div></div>
+<script src="studio.js"></script>
+<script>
+  document.getElementById("reload").onclick = () => { const f = document.getElementById("web"); f.src = f.src; };
+</script>
+</body>
+</html>

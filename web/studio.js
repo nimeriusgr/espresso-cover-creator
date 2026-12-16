@@ -5,13 +5,17 @@
     covers: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
     subs: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h4M14 12h4M6 16h8M16 16h2"/></svg>',
     social: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
+    voice: '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
+    chatgpt: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>',
   };
   const ITEMS = [
     ["covers", "./", "Covers", "9:16 · 4:5 · TikTok"],
     ["subs", "subs.html", "Υπότιτλοι", "Whisper · SRT · burn-in"],
     ["social", "social.html", "Social", "FB · IG · TikTok · YT · X"],
+    ["voice", "voice.html", "Voiceover", "Magnific · μέσα στο Studio"],
+    ["chatgpt", "https://chatgpt.com/", "ChatGPT", "ανοίγει σε νέα καρτέλα ↗", true],   // OpenAI does not allow it inside other sites
   ];
-  const item = ([id, href, label, sub], n) => `<a class="nav${page === id ? " on" : ""}" href="${href}" style="--n:${n}">
+  const item = ([id, href, label, sub, ext], n) => `<a class="nav${page === id ? " on" : ""}" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""} style="--n:${n}">
       <i class="no">${String(n + 1).padStart(2, "0")}</i>${I[id]}<span class="lb"><b>${label}</b><small>${sub}</small></span>${page === id ? '<em class="air">ON AIR</em>' : ""}</a>`;
   const side = document.getElementById("side");
   if (side) {
