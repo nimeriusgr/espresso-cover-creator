@@ -6,141 +6,333 @@
 <title>Social · ESPRESSO STUDIO</title>
 <link rel="icon" href="e-box.png">
 <style>
-  main { display:grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap:20px; align-items:start; }
+  main { display:grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr); gap:20px; align-items:start; }
   @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
   .panel { display:flex; flex-direction:column; }
-  .files { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
-  .file { position:relative; background:var(--bg); border:1px solid var(--line); border-radius:14px; overflow:hidden; aspect-ratio: 9 / 13; display:flex; align-items:center; justify-content:center; }
-  .file img, .file video { width:100%; height:100%; object-fit:contain; border-radius:0 !important; background:#000; }
+  .col { display:flex; flex-direction:column; gap:20px; }
+  .files { display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+  .file, .thumb { position:relative; background:var(--bg); border:1px solid var(--line-2); border-radius:14px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .file { aspect-ratio: 9 / 13; }
+  .file img, .file video, .thumb img { width:100%; height:100%; object-fit:contain; border-radius:0 !important; background:#000; }
   .file .meta { position:absolute; left:0; right:0; bottom:0; padding:8px 10px; font-size:11.5px; background:linear-gradient(transparent, rgba(0,0,0,.85)); color:#ddd; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .file .x { position:absolute; top:8px; right:8px; width:26px; height:26px; border-radius:99px; border:0; background:rgba(0,0,0,.65); color:#fff; cursor:pointer; font-size:15px; line-height:26px; }
-  .file .x:hover { background:var(--red); }
-  textarea#caption { min-height:150px; width:100%; resize:vertical; }
+  .x { position:absolute; top:8px; right:8px; width:26px; height:26px; border-radius:99px; border:0; background:rgba(0,0,0,.65); color:#fff; cursor:pointer; font-size:15px; line-height:26px; }
+  .x:hover { background:var(--red); }
+  .thumbs { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .tslot { display:flex; flex-direction:column; gap:6px; }
+  .tslot span { font-size:12px; color:var(--mute); font-weight:600; }
+  .thumb { cursor:pointer; color:var(--mute-2); font-size:12px; text-align:center; padding:6px; border-style:dashed; }
+  .thumb.has { border-style:solid; padding:0; }
+  .thumb.r916 { width:118px; aspect-ratio: 9 / 16; }
+  .thumb.r45 { width:150px; aspect-ratio: 4 / 5; }
+  .thumb:hover { border-color:var(--red); }
+  textarea#caption { min-height:140px; width:100%; resize:vertical; }
   .count { font-size:12px; color:var(--mute-2); text-align:right; margin-top:-8px; font-variant-numeric:tabular-nums; }
-  .plats { display:flex; gap:8px; flex-wrap:wrap; }
-  .plat { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:99px; background:var(--panel-3); border:1px solid var(--line); font-size:12.5px; font-weight:600; color:var(--mute); }
-  .plat i { width:8px; height:8px; border-radius:99px; display:inline-block; }
-  .steps { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:14px; counter-reset:s; }
-  .steps li { display:grid; grid-template-columns: 28px 1fr; gap:12px; color:var(--mute); font-size:13.5px; }
-  .steps li::before { counter-increment:s; content:counter(s); width:28px; height:28px; border-radius:99px; background:var(--red-soft); color:var(--red-2); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:13px; }
-  .steps b { color:var(--txt); font-weight:600; }
-  .hero { display:flex; flex-direction:column; gap:14px; }
-  .hero .logo { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg, #6A1FF0, #A673FF); display:flex; align-items:center; justify-content:center; font:800 20px/1 "AvertaUI", sans-serif; color:#fff; box-shadow:0 10px 26px -12px #6A1FF0; }
-  .hero h2 { margin:0; font-size:17px; }
-  .hero p { margin:0; color:var(--mute); font-size:13.5px; }
+  .plats { display:flex; flex-direction:column; gap:8px; }
+  .plat { display:grid; grid-template-columns: 20px 34px 1fr 118px; gap:10px; align-items:center; padding:9px 11px; border:1px solid var(--line-2); border-radius:12px; background:var(--bg); }
+  .plat.off { opacity:.55; }
+  .plat .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12px; color:#fff; }
+  .plat .nm { font-weight:600; display:block; }
+  .plat .acc { display:block; font-size:12px; color:var(--mute); }
+  .plat .acc.no { color:#ff8a8a; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .fld { display:flex; flex-direction:column; gap:6px; }
+  .fld select, .fld input { width:100%; }
   .status { font-size:13px; color:var(--mute); min-height:20px; }
   .status.err { color:#ff8a8a; } .status.ok { color:#7ee2a0; }
-  .empty-files { padding:30px; text-align:center; color:var(--mute-2); border:1px dashed var(--line-2); border-radius:14px; font-size:13px; }
+  .res { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:13px; }
+  .res .bad { color:#ff8a8a; }
+  .empty-files { padding:26px; text-align:center; color:var(--mute-2); border:1px dashed var(--line-2); border-radius:14px; font-size:13px; }
+  .up { display:flex; flex-direction:column; gap:8px; max-height:520px; overflow:auto; }
+  .upi { display:grid; grid-template-columns: 34px 1fr auto; gap:10px; align-items:center; padding:9px 10px; border:1px solid var(--line-2); border-radius:12px; background:var(--bg); }
+  .upi .t { font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums; }
+  .upi .c { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .st { font-size:11px; font-weight:700; padding:3px 8px; border-radius:99px; white-space:nowrap; }
+  .st.scheduled { background:#1c2747; color:#8aa8ff; } .st.draft { background:#3a2c12; color:#f2b04e; }
+  .st.published { background:#1b331c; color:#7bd17f; } .st.failed { background:#3a1414; color:#ff8a8a; } .st.other { background:var(--panel-3); color:var(--mute); }
+  .login { max-width:420px; margin:40px auto; display:flex; flex-direction:column; gap:14px; }
+  .login h2 { margin:0; font-size:18px; }
+  .login input { width:100%; }
+  .who { font-size:12.5px; color:var(--mute); display:flex; gap:10px; align-items:center; }
+  .who button { background:none; border:0; color:var(--mute); text-decoration:underline; cursor:pointer; font:inherit; padding:0; }
 </style>
 <link rel="stylesheet" href="studio.css">
 </head>
 <body data-page="social">
 <div class="app"><aside class="side" id="side"></aside>
 <div class="content">
-<div class="topbar"><div><h1>Social</h1><p>Στείλε covers και βίντεο στο Socialista για δημοσίευση και προγραμματισμό σε όλα τα κανάλια.</p></div>
-  <div class="actions"><a class="btn-sec" id="openCal" target="socialista" rel="opener">Ημερολόγιο Socialista ↗</a></div></div>
-<main>
-  <section class="panel">
-    <label class="h">Αρχεία</label>
-    <div class="files" id="files"></div>
-    <div class="drop" id="drop"><b>Σύρε εδώ</b> φωτογραφίες ή βίντεο<br>ή πάτα για επιλογή</div>
-    <input type="file" id="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple>
-    <label class="h" for="caption">Κείμενο post</label>
-    <textarea id="caption" placeholder="Γράψε το κείμενο του post… (μπορείς να το αλλάξεις και στο Socialista)"></textarea>
-    <div class="count" id="count">0 χαρακτήρες</div>
-    <button class="main social" id="send" disabled><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Στείλε στο Socialista</button>
-    <div class="status" id="status"></div>
-  </section>
-
-  <section class="panel hero">
-    <div class="logo">S</div>
-    <div><h2>Δημοσίευση μέσω Socialista</h2><p>Το Socialista ποστάρει μόνο του την ώρα που ορίζεις, ακόμα κι αν ο υπολογιστής είναι κλειστός.</p></div>
-    <div class="plats">
-      <span class="plat"><i style="background:#E1306C"></i>Instagram</span>
-      <span class="plat"><i style="background:#1877F2"></i>Facebook</span>
-      <span class="plat"><i style="background:#25F4EE"></i>TikTok</span>
-      <span class="plat"><i style="background:#FF0033"></i>YouTube</span>
-      <span class="plat"><i style="background:#e7e7e7"></i>X</span>
-    </div>
-    <ol class="steps">
-      <li><span><b>Φτιάξε</b> cover ή βίντεο με υπότιτλους και πάτα «Στείλε στο Social». Ή σύρε αρχεία εδώ.</span></li>
-      <li><span><b>Στείλε στο Socialista</b>. Ανοίγει νέα καρτέλα με τα αρχεία και το κείμενο.</span></li>
-      <li><span><b>Διάλεξε κανάλια και ώρα</b> και αποθήκευσε. Το post μπαίνει στο ημερολόγιο.</span></li>
-    </ol>
-    <p class="hint">Χρειάζεται να είσαι συνδεδεμένος στο Socialista. Αν δεν είσαι, συνδέσου στην καρτέλα που ανοίγει και τα αρχεία περνάνε μόλις μπεις.</p>
-  </section>
-</main>
+<div class="topbar"><div><h1>Social</h1><p>Ανέβασε, γράψε κείμενο, διάλεξε κανάλια και ώρα. Βγαίνει μόνο του, ακόμα κι αν ο υπολογιστής είναι κλειστός.</p></div>
+  <div class="actions who" id="who"></div></div>
+<main id="main"><div class="panel login" style="grid-column:1/-1"><p class="hint">Φόρτωση…</p></div></main>
 </div></div>
 
 <script src="studio.js"></script>
 <script>
-const SOCIALISTA = "https://socialista.nimeriusgr.workers.dev";
+const API = "/api/social/";
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"];
-let files = [];          // [{blob, name, url}]
-$("openCal").href = SOCIALISTA + "/";
+const PLATS = [
+  { id:"instagram", name:"Instagram", c:"linear-gradient(135deg,#f58529,#dd2a7b,#8134af)", s:"IG" },
+  { id:"facebook", name:"Facebook", c:"#1877F2", s:"f" },
+  { id:"tiktok", name:"TikTok", c:"#111", s:"TT" },
+  { id:"youtube", name:"YouTube", c:"#FF0033", s:"▶" },
+  { id:"x", name:"X", c:"#000", s:"X" },
+];
+const FORMAT_NAMES = { post:"Post", carousel:"Carousel", reel:"Reel", story:"Story", video:"Βίντεο", text:"Κείμενο" };
+const STATUS_NAMES = { scheduled:"Προγραμματισμένο", draft:"Προσχέδιο", idea:"Ιδέα", approved:"Εγκρίθηκε", published:"Δημοσιεύτηκε", failed:"Απέτυχε", publishing:"Δημοσιεύεται", processing:"Σε επεξεργασία", sent:"Πρόχειρο στο TikTok" };
 
-function render() {
-  const box = $("files");
-  box.innerHTML = files.length ? "" : '<div class="empty-files" style="grid-column:1/-1">Δεν έχεις προσθέσει αρχεία ακόμα.</div>';
-  files.forEach((f, i) => {
-    const d = document.createElement("div"); d.className = "file";
-    const isV = f.blob.type.startsWith("video/");
-    d.innerHTML = `${isV ? `<video src="${f.url}" muted playsinline preload="metadata"></video>` : `<img src="${f.url}" alt="">`}
-      <div class="meta">${f.name.replace(/</g, "&lt;")} · ${(f.blob.size / 1048576).toFixed(1)} MB</div><button class="x" title="Αφαίρεση">×</button>`;
-    if (isV) d.querySelector("video").onmouseenter = e => e.target.play(), d.querySelector("video").onmouseleave = e => e.target.pause();
-    d.querySelector(".x").onclick = () => { URL.revokeObjectURL(f.url); files.splice(i, 1); render(); };
-    box.appendChild(d);
-  });
-  $("send").disabled = !files.length;
+async function api(path, opt = {}) {
+  const res = await fetch(API + path, { credentials:"same-origin", ...opt });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(j.error || `Σφάλμα ${res.status}`); e.status = res.status; throw e; }
+  return j;
 }
+
+let files = [];                 // [{blob, name, url, type}]
+const thumbs = { r916:null, r45:null };   // {blob, url}
+let state = null, client = null;
+
+// ---------------- login ----------------
+function showLogin(msg = "") {
+  $("who").innerHTML = "";
+  $("main").innerHTML = `<form class="panel login" id="loginF" style="grid-column:1/-1">
+    <h2>Σύνδεση</h2><p class="hint" style="margin-top:-6px">Με το email και τον κωδικό της ομάδας social.</p>
+    <div class="fld"><label class="h" for="em">Email</label><input type="text" id="em" autocomplete="username"></div>
+    <div class="fld"><label class="h" for="pw">Κωδικός</label><input type="password" id="pw" autocomplete="current-password" style="background:var(--bg);color:var(--txt);border:1px solid var(--line-2);border-radius:10px;padding:8px 10px"></div>
+    <button class="main" type="submit">Σύνδεση</button><div class="status err" id="lmsg">${esc(msg)}</div></form>`;
+  $("loginF").onsubmit = async e => {
+    e.preventDefault();
+    try { await api("login", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ email:$("em").value.trim(), password:$("pw").value }) }); boot(); }
+    catch (err) { $("lmsg").textContent = err.message; }
+  };
+}
+
+// ---------------- composer ----------------
+function showComposer() {
+  $("main").innerHTML = `
+  <div class="col">
+    <section class="panel">
+      <label class="h">Αρχεία</label>
+      <div class="files" id="files"></div>
+      <div class="drop" id="drop"><b>Σύρε εδώ</b> φωτογραφίες ή βίντεο<br>ή πάτα για επιλογή</div>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple>
+      <label class="h">Thumbnail βίντεο</label>
+      <div class="thumbs">
+        <div class="tslot"><span>9:16 · Reel / Story</span><div class="thumb r916" id="t916"></div></div>
+        <div class="tslot"><span>4:5 · Feed</span><div class="thumb r45" id="t45"></div></div>
+        <p class="hint" style="flex:1;min-width:180px">Το 9:16 μπαίνει ως εξώφυλλο στο Instagram Reel. Το 4:5 ως εικόνα του βίντεο στο Facebook (αν λείπει, μπαίνει το 9:16).</p>
+      </div>
+      <input type="file" id="tfile" accept="image/jpeg,image/png,image/webp">
+      <label class="h" for="caption">Κείμενο</label>
+      <textarea id="caption" placeholder="Γράψε το κείμενο του post…"></textarea>
+      <div class="count" id="count">0 χαρακτήρες</div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel">
+      <label class="h">Κανάλια</label>
+      ${state.clients.length > 1 ? `<div class="fld"><select id="client">${state.clients.map(c => `<option value="${esc(c.id)}"${c === client ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>` : ""}
+      <div class="plats" id="plats"></div>
+      <div class="row">
+        <div class="fld"><label class="h" for="date">Ημερομηνία</label><input type="date" id="date"></div>
+        <div class="fld"><label class="h" for="time">Ώρα</label><input type="time" id="time"></div>
+      </div>
+      <div class="fld"><label class="h" for="pstatus">Κατάσταση</label><select id="pstatus">
+        <option value="scheduled">Προγραμματισμένο · βγαίνει αυτόματα στην ώρα του</option>
+        <option value="draft">Προσχέδιο · δεν βγαίνει ακόμα</option></select></div>
+      <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Προγραμμάτισε</button>
+      <div class="status" id="status"></div><div id="res"></div>
+    </section>
+    <section class="panel">
+      <label class="h">Επόμενα posts</label>
+      <div class="up" id="up"></div>
+    </section>
+  </div>`;
+  const w = new Date(Date.now() + 3600e3); w.setMinutes(w.getMinutes() < 30 ? 30 : 60, 0, 0);
+  const pad = n => String(n).padStart(2, "0");
+  $("date").value = `${w.getFullYear()}-${pad(w.getMonth() + 1)}-${pad(w.getDate())}`; $("time").value = `${pad(w.getHours())}:${pad(w.getMinutes())}`;
+  const drop = $("drop");
+  drop.onclick = () => $("file").click();
+  $("file").onchange = e => { add(e.target.files); e.target.value = ""; };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
+  let tslot = null;
+  for (const [id, k] of [["t916", "r916"], ["t45", "r45"]]) {
+    const el = $(id);
+    el.onclick = e => { if (e.target.classList.contains("x")) { thumbs[k] = null; drawThumbs(); return; } tslot = k; $("tfile").click(); };
+    el.ondragover = e => e.preventDefault();
+    el.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setThumb(k, f); };
+  }
+  $("tfile").onchange = e => { if (e.target.files[0] && tslot) setThumb(tslot, e.target.files[0]); e.target.value = ""; };
+  $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; };
+  if ($("client")) $("client").onchange = () => { client = state.clients.find(c => c.id === $("client").value); drawPlats(); drawUpcoming(); };
+  $("send").onclick = save;
+  if (window._pendingCaption) { $("caption").value = window._pendingCaption; window._pendingCaption = ""; $("caption").oninput(); }
+  drawFiles(); drawThumbs(); drawPlats(); drawUpcoming();
+}
+
 function add(list) {
   for (const f of list) {
     if (!OK_TYPES.includes(f.type)) { Studio.toast(`Το «${f.name}» δεν υποστηρίζεται (JPG, PNG, WebP, MP4, MOV).`); continue; }
     if (f.size > 100 * 1048576) { Studio.toast(`Το «${f.name}» ξεπερνά τα 100 MB.`); continue; }
-    files.push({ blob: f, name: f.name, url: URL.createObjectURL(f) });
+    files.push({ blob: f, name: f.name, type: f.type, url: URL.createObjectURL(f) });
   }
-  render();
+  drawFiles(); drawPlats();
 }
-const drop = $("drop");
-drop.onclick = () => $("file").click();
-$("file").onchange = e => { add(e.target.files); e.target.value = ""; };
-drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
-$("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · πάνω από 280, το X θα θέλει μικρότερο" : ""}`; };
-
-// ---- hand-off to Socialista: open its import page and pass the files with postMessage ----
-let win = null, sent = false;
-function payload() {
-  return { type: "espresso-import", caption: $("caption").value.trim(),
-           files: files.map(f => ({ name: f.name, type: f.blob.type, blob: f.blob })) };
+function drawFiles() {
+  const box = $("files"); if (!box) return;
+  box.innerHTML = files.length ? "" : '<div class="empty-files" style="grid-column:1/-1">Δεν έχεις προσθέσει αρχεία. Χωρίς αρχεία βγαίνει μόνο κείμενο (Facebook, X).</div>';
+  files.forEach((f, i) => {
+    const d = document.createElement("div"); d.className = "file";
+    const isV = f.type.startsWith("video/");
+    d.innerHTML = `${isV ? `<video src="${f.url}" muted playsinline preload="metadata"></video>` : `<img src="${f.url}" alt="">`}
+      <div class="meta">${esc(f.name)} · ${(f.blob.size / 1048576).toFixed(1)} MB</div><button class="x" title="Αφαίρεση">×</button>`;
+    d.querySelector(".x").onclick = () => { URL.revokeObjectURL(f.url); files.splice(i, 1); drawFiles(); drawPlats(); };
+    box.appendChild(d);
+  });
 }
-window.addEventListener("message", e => {
-  if (e.origin !== SOCIALISTA || !e.data || typeof e.data !== "object") return;
-  const st = $("status");
-  if (e.data.type === "socialista-import-ready" && win && e.source === win) {
-    win.postMessage(payload(), SOCIALISTA); sent = true;
-    st.className = "status"; st.textContent = "Τα αρχεία στάλθηκαν. Διάλεξε κανάλια και ώρα στην καρτέλα του Socialista.";
-  } else if (e.data.type === "socialista-import-login") {
-    st.className = "status"; st.textContent = "Συνδέσου στο Socialista στην καρτέλα που άνοιξε. Τα αρχεία περνάνε μόλις μπεις.";
-  } else if (e.data.type === "socialista-import-done") {
-    st.className = "status ok"; st.textContent = `Έτοιμο: ${e.data.count || 1} post μπήκαν στο Socialista.`;
-    Studio.toast("Αποθηκεύτηκε στο Socialista ✓");
+function setThumb(k, f) {
+  if (!f.type.startsWith("image/")) { Studio.toast("Το thumbnail πρέπει να είναι εικόνα."); return; }
+  thumbs[k] = { blob: f, url: URL.createObjectURL(f) }; drawThumbs();
+}
+function drawThumbs() {
+  for (const [id, k, label] of [["t916", "r916", "9:16"], ["t45", "r45", "4:5"]]) {
+    const el = $(id); if (!el) continue; const t = thumbs[k];
+    el.classList.toggle("has", !!t);
+    el.innerHTML = t ? `<img src="${t.url}" alt=""><button class="x" title="Αφαίρεση">×</button>` : `+ Thumbnail ${label}`;
   }
-});
-$("send").onclick = () => {
-  sent = false;
-  win = window.open(SOCIALISTA + "/import", "socialista-import");
-  const st = $("status");
-  if (!win) { st.className = "status err"; st.textContent = "Ο browser μπλόκαρε το νέο παράθυρο. Επέτρεψε τα pop-up για αυτό το site."; return; }
-  st.className = "status"; st.textContent = "Ανοίγει το Socialista…";
-};
+}
 
+function formatsFor(pid) {
+  const vids = files.filter(f => f.type.startsWith("video/")).length, imgs = files.length - vids;
+  switch (pid) {
+    case "instagram": return vids ? ["reel", "story"] : imgs > 1 ? ["carousel", "story"] : ["post", "story"];
+    case "facebook": return vids ? ["reel", "video", "story"] : files.length ? ["post", "story"] : ["text"];
+    case "tiktok": return vids ? ["video"] : ["carousel"];
+    case "youtube": return ["video"];
+    case "x": return files.length ? ["post"] : ["text"];
+  }
+  return ["post"];
+}
+function drawPlats() {
+  const box = $("plats"); if (!box || !client) return;
+  const prev = Object.fromEntries([...box.querySelectorAll("[data-p]")].map(c => [c.dataset.p, c.checked]));
+  box.innerHTML = PLATS.map(p => {
+    const acc = (state.accounts || []).find(a => a.clientId === client.id && a.platform === p.id);
+    const ok = acc && !acc.problem;
+    const on = p.id in prev ? prev[p.id] && ok : ok && (client.platforms || []).includes(p.id);
+    return `<label class="plat${ok ? "" : " off"}"><input type="checkbox" data-p="${p.id}"${on ? " checked" : ""}${ok ? "" : " disabled"}>
+      <span class="ic" style="background:${p.c}">${p.s}</span>
+      <span><span class="nm">${p.name}</span><span class="acc${ok ? "" : " no"}">${acc ? esc(acc.username ? "@" + acc.username : acc.name) + (acc.problem ? " · " + esc(acc.problem) : "") : "Δεν έχει συνδεθεί λογαριασμός"}</span></span>
+      <select data-f="${p.id}">${formatsFor(p.id).map(f => `<option value="${f}">${FORMAT_NAMES[f] || f}</option>`).join("")}</select></label>`;
+  }).join("");
+}
+function drawUpcoming() {
+  const box = $("up"); if (!box || !client) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const list = (state.posts || []).filter(p => p.clientId === client.id && p.date >= today && p.status !== "idea").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 40);
+  box.innerHTML = list.length ? list.map(p => {
+    const pl = PLATS.find(x => x.id === p.platform) || { c:"#444", s:"?" };
+    const cls = ["scheduled", "draft", "published", "failed"].includes(p.status) ? p.status : "other";
+    const [y, m, d] = p.date.split("-");
+    return `<div class="upi"><span class="ic" style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;background:${pl.c}">${pl.s}</span>
+      <div style="min-width:0"><div class="t">${d}/${m} · ${esc(p.time || "")}</div><div class="c">${esc(p.topic || p.caption || "—")}</div></div>
+      <span class="st ${cls}">${STATUS_NAMES[p.status] || esc(p.status)}</span></div>`;
+  }).join("") : '<div class="empty-files">Δεν υπάρχουν προγραμματισμένα posts.</div>';
+}
+
+// ---------------- upload + save ----------------
+function measure(f) {
+  return new Promise(ok => {
+    if (f.type.startsWith("video/")) {
+      const v = document.createElement("video"); v.preload = "metadata"; v.muted = true;
+      v.onloadedmetadata = () => ok({ w: v.videoWidth, h: v.videoHeight, dur: Math.round(v.duration * 10) / 10 }); v.onerror = () => ok({}); v.src = f.url;
+    } else { const im = new Image(); im.onload = () => ok({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => ok({}); im.src = f.url; }
+  });
+}
+async function asJpeg(blob, name) {   // Instagram accepts only JPG
+  if (blob.type === "image/jpeg") return { blob, name, normalized: false };
+  const bmp = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
+  return { blob: await new Promise(r => c.toBlob(r, "image/jpeg", 0.95)), name: name.replace(/\.[^.]+$/, "") + ".jpg", normalized: true };
+}
+async function upload(blob, name, dim) {
+  const isImg = blob.type.startsWith("image/");
+  const j = isImg ? await asJpeg(blob, name) : { blob, name, normalized: false };
+  const fd = new FormData();
+  fd.append("file", new File([j.blob], j.name, { type: j.blob.type }));
+  fd.append("clientId", client.id);
+  if (j.normalized) fd.append("origin", "normalized");
+  if (dim.w) { fd.append("w", dim.w); fd.append("h", dim.h); }
+  return api("media", { method:"POST", body: fd });
+}
+async function save() {
+  const btn = $("send"), msg = $("status"), res = $("res");
+  const chosen = [...document.querySelectorAll("[data-p]:checked")].map(c => ({ platform: c.dataset.p, format: document.querySelector(`[data-f="${c.dataset.p}"]`).value }));
+  const date = $("date").value, time = $("time").value, status = $("pstatus").value, caption = $("caption").value.trim();
+  if (!chosen.length) { msg.className = "status err"; msg.textContent = "Διάλεξε τουλάχιστον ένα κανάλι."; return; }
+  if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
+  if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
+  btn.disabled = true; msg.className = "status"; res.innerHTML = "";
+  try {
+    const media = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (!f.key) {
+        msg.textContent = `Ανεβαίνει ${i + 1} από ${files.length}: ${f.name}…`;
+        const dim = await measure(f), up = await upload(f.blob, f.name, dim);
+        Object.assign(f, { key: up.key, mtype: up.type, dim, upName: up.name });
+      }
+      media.push({ key: f.key, type: f.mtype, name: f.upName, w: f.dim.w, h: f.dim.h, dur: f.dim.dur });
+    }
+    if (media.some(m => m.type === "video")) {
+      for (const [k, field] of [["r916", "cover"], ["r45", "cover45"]]) {
+        const t = thumbs[k]; if (!t) continue;
+        if (!t.key) { msg.textContent = "Ανεβαίνει το thumbnail…"; t.key = (await upload(t.blob, `thumb-${k}.jpg`, await new Promise(ok => { const im = new Image(); im.onload = () => ok({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => ok({}); im.src = t.url; }))).key; }
+        media.filter(m => m.type === "video").forEach(m => m[field] = t.key);
+      }
+    }
+    msg.textContent = "Αποθήκευση…";
+    const lines = []; let ok = 0;
+    for (const c of chosen) {
+      const name = PLATS.find(p => p.id === c.platform).name;
+      const post = { clientId: client.id, date, time, platform: c.platform, format: c.format, caption, topic: caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO", media };
+      const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }) });
+      try { await send(status); ok++; lines.push(`<li>${name}: ${status === "scheduled" ? `προγραμματίστηκε για ${esc(date.split("-").reverse().join("/"))} ${esc(time)}` : "αποθηκεύτηκε ως προσχέδιο"} ✓</li>`); }
+      catch (e) {
+        if (status !== "scheduled") throw e;
+        await send("draft"); ok++;
+        lines.push(`<li class="bad">${name}: αποθηκεύτηκε ως προσχέδιο, όχι προγραμματισμένο. ${esc(e.message)}</li>`);
+      }
+    }
+    res.innerHTML = `<ul class="res">${lines.join("")}</ul>`;
+    msg.className = "status ok"; msg.textContent = "Έτοιμο.";
+    Studio.toast(`${ok} post αποθηκεύτηκαν ✓`);
+    state = await api("state"); drawUpcoming();
+  } catch (e) {
+    if (e.status === 401) return showLogin("Η σύνδεση έληξε. Συνδέσου ξανά.");
+    msg.className = "status err"; msg.textContent = e.message;
+  } finally { btn.disabled = false; }
+}
+
+// ---------------- start ----------------
+async function boot() {
+  let me;
+  try { me = await api("me"); } catch { me = { loggedIn:false }; }
+  if (!me.loggedIn) return showLogin();
+  try { state = await api("state"); } catch (e) { return showLogin(e.message); }
+  client = state.clients.find(c => /espresso/i.test(c.name)) || state.clients[0];
+  if (!client) { $("main").innerHTML = '<div class="panel login" style="grid-column:1/-1">Δεν υπάρχει λογαριασμός social για το Espresso ακόμα.</div>'; return; }
+  $("who").innerHTML = `<span>${esc(me.user?.name || me.user?.email || "")}</span><button id="out">Αποσύνδεση</button>`;
+  $("out").onclick = async () => { await api("logout", { method:"POST" }).catch(() => {}); showLogin(); };
+  showComposer();
+}
 (async () => {
   const p = await Studio.takePending().catch(() => null);
-  if (p) { add(p.files.map(f => new File([f.blob], f.name, { type: f.blob.type }))); if (p.caption) { $("caption").value = p.caption; $("caption").oninput(); } Studio.toast("Τα αρχεία ήρθαν από το Studio"); }
-  else render();
+  if (p) { files = p.files.map(f => ({ blob: f.blob, name: f.name, type: f.blob.type, url: URL.createObjectURL(f.blob) })); window._pendingCaption = p.caption || ""; }
+  await boot();
+  if (p && $("files")) Studio.toast("Τα αρχεία ήρθαν από το Studio");
 })();
 </script>
 </body>
