@@ -68,7 +68,10 @@
   .empty { color:var(--mute); font-size:14px; padding:20px; border:1px dashed var(--line); border-radius:8px; text-align:center; }
   /* ESPRESSO STUDIO */
   #editorWrap { background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line); border-radius:16px; padding:16px; }
-  main { grid-template-columns: 330px auto minmax(340px, 520px) !important; }
+  main { grid-template-columns: 330px minmax(0, 1fr) minmax(340px, 480px) !important; }
+  .stage { align-items:center !important; }
+  .stage canvas, .stage video.out { width:auto !important; height:auto !important; max-width:100% !important; max-height:74vh !important; }
+  .stage .player, .stage .hint { align-self:stretch; }
   #editorWrap { width:100%; max-width:560px; }
   @media (max-width: 1200px) { main { grid-template-columns: 330px 1fr !important; } }
   @media (max-width: 800px) { main { grid-template-columns: 1fr !important; } }
