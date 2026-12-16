@@ -59,6 +59,7 @@
   .chip.sel { outline:2px solid #fff; }
   .chip.fixed { border-color:#d4a300; background:#3a2f00; }
   .chip.fixed.on { background:var(--red); }
+  .chip.est { border-style:dashed; border-color:#5b8cff; }
   .wedit { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--mute); background:#161616; border-radius:6px; padding:6px; }
   .wedit input[type=number] { width:86px; padding:3px 6px; font-size:13px; }
   .wedit input[type=text] { width:150px; padding:3px 6px; font-size:13px; }
@@ -77,9 +78,9 @@
     <div class="drop" id="drop"><b>Σύρε εδώ</b> το βίντεο<br>ή πάτα για επιλογή</div>
     <input type="file" id="file" accept="video/*">
     <div class="info" id="info"></div>
-    <label class="h" for="names">Ονόματα &amp; λέξεις που ακούγονται</label>
-    <textarea id="names" placeholder="π.χ. Feel Famous, Palenque Latin Club, Χαρά Σαλονικιού"></textarea>
-    <p class="hint">Γράψε εδώ ονόματα, μαγαζιά, ξένες λέξεις. Το Whisper τα γράφει έτσι ακριβώς. Το «Espresso» μπαίνει πάντα.</p>
+    <label class="h" for="names">Κείμενο που ακούγεται</label>
+    <textarea id="names" style="min-height:150px" placeholder="Επικόλλησε εδώ όλο το κείμενο της εκφώνησης…"></textarea>
+    <p class="hint"><b>Αν βάλεις όλο το κείμενο</b>, οι υπότιτλοι γράφονται ακριβώς έτσι (100% σωστοί) και το Whisper βρίσκει μόνο πότε λέγεται η κάθε λέξη.<br>Αν δεν το έχεις, άφησέ το κενό ή γράψε μόνο ονόματα/μαγαζιά — τότε γράφει το Whisper και διορθώνει ορθογραφία το AI.</p>
     <button class="main" id="go" disabled>Βγάλε υπότιτλους</button>
     <progress id="prog" value="0" max="1" hidden></progress>
     <p class="hint" id="status"></p>
@@ -324,12 +325,16 @@ async function transcribe() {
     const pcm = (await off.startRendering()).getChannelData(0);
     const parts = chunks(pcm, RATE), words = [];
     const names = $("names").value.replace(/\s+/g, " ").trim();
+    const total = pcm.length;
     let prevTail = "";
     for (let p = 0; p < parts.length; p++) {
       st.textContent = parts.length > 1 ? `Το Whisper ακούει… κομμάτι ${p + 1} από ${parts.length}` : "Το Whisper ακούει…";
       const [a, b] = parts[p], offset = a / RATE;
       const audio = await wavB64(pcm.subarray(a, b), RATE);
-      const prompt = [BASE_PROMPT, names, prevTail].filter(Boolean).join(" ");
+      // give Whisper the part of the text around this chunk (helps it hear names right)
+      const from = Math.max(0, Math.floor(names.length * a / total) - 80);
+      const hint = names.length > 450 ? names.slice(from, from + 450) : names;
+      const prompt = [BASE_PROMPT, hint, prevTail].filter(Boolean).join(" ").slice(-600);
       let r, tries = 0;
       while (true) {
         try {
@@ -348,18 +353,70 @@ async function transcribe() {
       prog.value = (p + 1) / parts.length;
     }
     if (!words.length) throw new Error("Δεν ακούστηκε ομιλία.");
-    st.textContent = "Έλεγχος ορθογραφίας με AI…";
-    const fixed = await spellCheck(words, names);
-    cues = group(words); sel = null; fitCues(); renderEditor(); draw();
-    st.textContent = `Έτοιμο: ${words.length} λέξεις σε ${cues.length} υπότιτλους. ` +
-      (fixed < 0 ? "Ο έλεγχος ορθογραφίας δεν έτρεξε (δοκίμασε «✓ Ορθογραφία AI»). " : fixed ? `Το AI διόρθωσε ${fixed} λέξεις (κίτρινες στον editor). ` : "Το AI δεν βρήκε ορθογραφικά λάθη. ") +
-      "Δες τους στον editor και διόρθωσε ό,τι χρειάζεται.";
-    $("spellBtn").disabled = false;
+    const script = names.split(" ").filter(Boolean);
+    if (script.length >= 8 && script.length >= 0.5 * words.length) {
+      // the full text was given: subtitles = that text, word for word; Whisper only gives the timing
+      st.textContent = "Ταιριάζω το κείμενό σου με τη φωνή…";
+      const { out, est } = alignScript(script, words);
+      cues = group(out); sel = null; fitCues(); renderEditor(); draw();
+      st.textContent = `Έτοιμο: οι υπότιτλοι είναι ακριβώς το κείμενό σου (${out.length} λέξεις, ${cues.length} υπότιτλοι). ` +
+        (est ? `${est} λέξεις δεν ακούστηκαν καθαρά — ο χρόνος τους είναι κατ' εκτίμηση (μπλε διακεκομμένες στον editor).` : "Όλες οι λέξεις συγχρονίστηκαν με τη φωνή.");
+      $("spellBtn").disabled = true;
+    } else {
+      st.textContent = "Έλεγχος ορθογραφίας με AI…";
+      const fixed = await spellCheck(words, names);
+      cues = group(words); sel = null; fitCues(); renderEditor(); draw();
+      st.textContent = `Έτοιμο: ${words.length} λέξεις σε ${cues.length} υπότιτλους. ` +
+        (fixed < 0 ? "Ο έλεγχος ορθογραφίας δεν έτρεξε (δοκίμασε «✓ Ορθογραφία AI»). " : fixed ? `Το AI διόρθωσε ${fixed} λέξεις (κίτρινες στον editor). ` : "Το AI δεν βρήκε ορθογραφικά λάθη. ") +
+        "Δες τους στον editor και διόρθωσε ό,τι χρειάζεται.";
+      $("spellBtn").disabled = false;
+    }
     $("render").disabled = false; $("srt").disabled = false;
   } catch (e) { st.innerHTML = `<span style="color:#ff8a8a">${esc(e.message)}</span>`; }
   prog.hidden = true; go.disabled = false;
 }
 $("go").onclick = transcribe;
+
+// ---------- full text given: align its words to Whisper's timed words ----------
+// Edit-distance alignment (like a diff): each word of the text takes the time of the heard word it matches;
+// words that were not heard clearly get times spread between their neighbours.
+function alignScript(script, heard) {
+  const n = script.length, m = heard.length, A = script.map(norm), H = heard.map(w => norm(w.w));
+  const GAP = 0.65, W1 = m + 1;
+  const sub = (i, j) => { const a = A[i], b = H[j]; if (a === b) return 0; if (!a || !b) return 1.2;
+    const d = lev(a, b) / Math.max(a.length, b.length); return d < 0.5 ? d : 1.2; };
+  let prev = new Float64Array(W1), cur = new Float64Array(W1);
+  const bt = new Uint8Array((n + 1) * W1);              // 1 = diagonal, 2 = skip text word, 3 = skip heard word
+  for (let j = 1; j <= m; j++) { prev[j] = j * GAP; bt[j] = 3; }
+  for (let i = 1; i <= n; i++) {
+    cur[0] = i * GAP; bt[i * W1] = 2;
+    for (let j = 1; j <= m; j++) {
+      const d = prev[j - 1] + sub(i - 1, j - 1), u = prev[j] + GAP, l = cur[j - 1] + GAP;
+      if (d <= u && d <= l) { cur[j] = d; bt[i * W1 + j] = 1; } else if (u <= l) { cur[j] = u; bt[i * W1 + j] = 2; } else { cur[j] = l; bt[i * W1 + j] = 3; }
+    }
+    [prev, cur] = [cur, prev];
+  }
+  const match = new Array(n).fill(-1);
+  for (let i = n, j = m; i > 0 || j > 0;) {
+    const b = bt[i * W1 + j];
+    if (b === 1) { if (sub(i - 1, j - 1) < 1) match[i - 1] = j - 1; i--; j--; } else if (b === 2) i--; else j--;
+  }
+  const out = script.map((w, i) => match[i] >= 0 ? { w, s: heard[match[i]].s, e: heard[match[i]].e } : { w, s: NaN, e: NaN, est: true });
+  // fill unmatched runs between known neighbours, by word length
+  let est = 0;
+  for (let i = 0; i < n;) {
+    if (!out[i].est) { i++; continue; }
+    let k = i; while (k < n && out[k].est) k++;
+    const t0 = i > 0 ? out[i - 1].e : Math.max(0, (k < n ? out[k].s : 0) - 0.3 * (k - i));
+    const t1 = k < n ? out[k].s : t0 + 0.3 * (k - i);
+    const len = out.slice(i, k).reduce((a, w) => a + w.w.length + 1, 0);
+    let acc = t0;
+    for (let q = i; q < k; q++) { const d = (Math.max(t1, t0 + 0.05) - t0) * (out[q].w.length + 1) / len; out[q].s = +acc.toFixed(3); out[q].e = +(acc + d).toFixed(3); acc += d; est++; }
+    i = k;
+  }
+  for (let i = 1; i < n; i++) if (out[i].s < out[i - 1].s) out[i].s = out[i - 1].s;   // keep order
+  return { out, est };
+}
 
 // ---------- AI spelling check (Llama 3.3 on Workers AI) ----------
 // Only small, spelling-sized changes are accepted, so the AI can never rewrite what was said.
@@ -445,7 +502,7 @@ function renderEditor() {
   if (!cues.length) { ed.innerHTML = `<div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div>`; return; }
   ed.innerHTML = cues.map((c, i) => {
     const s = c.words[0].s, e = cueEnd(i);
-    const chips = c.words.map((w, j) => `<span class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}${w.orig ? " fixed" : ""}" data-i="${i}" data-j="${j}"${w.orig ? ` title="Το AI το διόρθωσε. Ήταν: ${esc(w.orig)}"` : ""}>${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
+    const chips = c.words.map((w, j) => `<span class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}${w.orig ? " fixed" : ""}${w.est ? " est" : ""}" data-i="${i}" data-j="${j}"${w.orig ? ` title="Το AI το διόρθωσε. Ήταν: ${esc(w.orig)}"` : w.est ? ` title="Δεν ακούστηκε καθαρά: ο χρόνος είναι κατ' εκτίμηση"` : ""}>${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
     let we = "";
     if (sel && sel.ci === i) {
       const w = c.words[sel.wi];
