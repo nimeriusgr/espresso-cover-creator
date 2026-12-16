@@ -90,7 +90,6 @@
     <div class="row2"><label class="h" for="ypos">Ύψος υποτίτλων</label><span class="hint" id="yposV" style="margin-left:auto"></span></div>
     <input type="range" id="ypos" min="10" max="95" step="0.5" value="78.8" style="accent-color:var(--red)">
     <p class="hint" style="margin-top:-6px">Ή σύρε τους υποτίτλους πάνω-κάτω μέσα στο βίντεο.</p>
-    <label class="row2" style="font-size:14px"><input type="checkbox" id="outro" checked> Βάλε και το outro στο τέλος</label>
     <button class="main" id="render" disabled>Φτιάξε το βίντεο με υπότιτλους</button>
     <div class="warn" id="warn">Το βίντεο γράφεται σε πραγματικό χρόνο — θέλει όσο κρατάει. Μείνε σε αυτή την καρτέλα μέχρι να τελειώσει.</div>
     <div class="row2" id="result" style="display:none"><a class="dl" id="dl" download>Κατέβασε το βίντεο</a></div>
@@ -592,39 +591,31 @@ $("render").onclick = async () => {
   $("status").textContent = "Προετοιμασία…";
   const main = document.createElement("video"); main.src = fileURL; main.playsInline = true; main.preload = "auto";
   await new Promise(r => main.onloadeddata = r);
-  const W = main.videoWidth, H = main.videoHeight, vert = H >= W, withOutro = $("outro").checked;
-  let outro = null;
-  if (withOutro) {
-    const ob = await (await fetch(vert ? "outro-9x16.mp4" : "outro-16x9.mp4")).blob();
-    outro = document.createElement("video"); outro.src = URL.createObjectURL(ob); outro.playsInline = true; outro.preload = "auto";
-    await new Promise(r => outro.oncanplaythrough = r);
-  }
+  const W = main.videoWidth, H = main.videoHeight;
   const rc = document.createElement("canvas"); rc.width = W; rc.height = H; const rctx = rc.getContext("2d");
   cv.hidden = false; $("out").hidden = true;
   const ac = new AudioContext(); await ac.resume();
   const dest = ac.createMediaStreamDestination();
   ac.createMediaElementSource(main).connect(dest);
-  if (outro) ac.createMediaElementSource(outro).connect(dest);
   const stream = new MediaStream([...rc.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 });
   const chunksOut = []; rec.ondataavailable = e => e.data.size && chunksOut.push(e.data);
   const done = new Promise(r => rec.onstop = r);
-  let cur = main;
-  const total = main.duration + (outro ? outro.duration : 0);
+  const cur = main;
+  const total = main.duration;
   const prog = $("prog"); prog.hidden = false; prog.value = 0; $("warn").style.display = "block";
   const ticker = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 1000 / 30);"], { type: "text/javascript" })));
   const tick = () => {
     rctx.fillStyle = "#000"; rctx.fillRect(0, 0, W, H);
     drawFrame(rctx, cur, W, H);
-    if (cur === main) drawSubs(rctx, W, H, main.currentTime);
+    drawSubs(rctx, W, H, main.currentTime);
     ctx.drawImage(rc, 0, 0, cv.width, cv.height);
-    const t = cur === main ? main.currentTime : main.duration + outro.currentTime;
+    const t = main.currentTime;
     prog.value = t / total; $("status").textContent = `Γράφεται… ${fmtShort(t)} / ${fmtShort(total)}`;
   };
   ticker.onmessage = tick;
   tick(); rec.start(1000);
   await main.play(); await new Promise(r => main.onended = r);
-  if (outro) { cur = outro; tick(); await outro.play(); await new Promise(r => outro.onended = r); }
   await new Promise(r => setTimeout(r, 150));
   ticker.terminate(); rec.stop(); await done; ac.close();
   const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
