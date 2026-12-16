@@ -57,6 +57,8 @@
   .chip small { color:var(--mute); margin-left:4px; font-variant-numeric:tabular-nums; }
   .chip.on { background:var(--red); border-color:var(--red); }
   .chip.sel { outline:2px solid #fff; }
+  .chip.fixed { border-color:#d4a300; background:#3a2f00; }
+  .chip.fixed.on { background:var(--red); }
   .wedit { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--mute); background:#161616; border-radius:6px; padding:6px; }
   .wedit input[type=number] { width:86px; padding:3px 6px; font-size:13px; }
   .wedit input[type=text] { width:150px; padding:3px 6px; font-size:13px; }
@@ -109,6 +111,7 @@
     <div class="top">
       <label class="h" style="margin-right:auto">Editor</label>
       <span class="hint">Όλοι οι χρόνοι</span>
+      <button class="sec" id="spellBtn" disabled title="Ξανατρέχει τον έλεγχο ορθογραφίας σε όλο το κείμενο">✓ Ορθογραφία AI</button>
       <button class="sec" data-shift="-0.1">−0,1″</button><button class="sec" data-shift="0.1">+0,1″</button>
     </div>
     <div id="editor"><div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div></div>
@@ -166,7 +169,7 @@ async function pick(f) {
   $("info").innerHTML = `<b>${esc(f.name)}</b><br>${video.videoWidth}×${video.videoHeight} · ${fmtShort(video.duration)}`;
   cues = []; sel = null; renderEditor();
   $("go").disabled = false; $("play").disabled = false; $("seek").disabled = false;
-  $("render").disabled = true; $("srt").disabled = true;
+  $("render").disabled = true; $("srt").disabled = true; $("spellBtn").disabled = true;
   $("result").style.display = "none"; $("out").hidden = true; cv.hidden = false; $("player").style.display = "";
   video.currentTime = 0; await new Promise(r => { video.addEventListener("seeked", r, { once: true }); setTimeout(r, 1500); });
   draw();
@@ -345,13 +348,61 @@ async function transcribe() {
       prog.value = (p + 1) / parts.length;
     }
     if (!words.length) throw new Error("Δεν ακούστηκε ομιλία.");
-    cues = group(words); sel = null; renderEditor(); draw();
-    st.textContent = `Έτοιμο: ${words.length} λέξεις σε ${cues.length} υπότιτλους. Δες τους στον editor και διόρθωσε ό,τι χρειάζεται.`;
+    st.textContent = "Έλεγχος ορθογραφίας με AI…";
+    const fixed = await spellCheck(words, names);
+    cues = group(words); sel = null; fitCues(); renderEditor(); draw();
+    st.textContent = `Έτοιμο: ${words.length} λέξεις σε ${cues.length} υπότιτλους. ` +
+      (fixed < 0 ? "Ο έλεγχος ορθογραφίας δεν έτρεξε (δοκίμασε «✓ Ορθογραφία AI»). " : fixed ? `Το AI διόρθωσε ${fixed} λέξεις (κίτρινες στον editor). ` : "Το AI δεν βρήκε ορθογραφικά λάθη. ") +
+      "Δες τους στον editor και διόρθωσε ό,τι χρειάζεται.";
+    $("spellBtn").disabled = false;
     $("render").disabled = false; $("srt").disabled = false;
   } catch (e) { st.innerHTML = `<span style="color:#ff8a8a">${esc(e.message)}</span>`; }
   prog.hidden = true; go.disabled = false;
 }
 $("go").onclick = transcribe;
+
+// ---------- AI spelling check (Llama 3.3 on Workers AI) ----------
+// Only small, spelling-sized changes are accepted, so the AI can never rewrite what was said.
+const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const smallChange = (a, b) => { const x = norm(a), y = norm(b); return !!y && lev(x, y) <= Math.max(2, Math.ceil(0.45 * Math.max(x.length, y.length))); };
+async function spellCheck(words, names) {   // returns number of fixed words, or -1 if the check failed
+  let fixed = 0;
+  try {
+    for (let a = 0; a < words.length; a += 150) {
+      const part = words.slice(a, a + 150);
+      let r = null;
+      for (let tries = 1; ; tries++) {
+        try {
+          const res = await fetch("/api/spell", { method:"POST", headers:{ "Content-Type":"application/json" },
+            body: JSON.stringify({ words: part.map(w => w.w), names: [BASE_PROMPT, names].filter(Boolean).join(" ") }) });
+          r = await res.json();
+          if (!res.ok || !Array.isArray(r.words) || r.words.length !== part.length) throw new Error(r.error || "bad reply");
+          break;
+        } catch (e) { if (tries >= 3) throw e; await new Promise(z => setTimeout(z, 1500 * tries)); }
+      }
+      r.words.forEach((nw, j) => {
+        const w = part[j], t = String(nw).trim();
+        if (t && t !== w.w && !/\s/.test(t) && smallChange(w.w, t)) { if (!w.orig) w.orig = w.w; w.w = t; fixed++; }
+      });
+    }
+  } catch (e) { console.warn("spell check:", e); return fixed || -1; }
+  return fixed;
+}
+$("spellBtn").onclick = async () => {
+  const b = $("spellBtn"); b.disabled = true; const st = $("status"); st.textContent = "Έλεγχος ορθογραφίας με AI…";
+  const all = cues.flatMap(c => c.words);
+  const n = await spellCheck(all, $("names").value.replace(/\s+/g, " ").trim());
+  fitCues(); renderEditor(); draw();
+  st.textContent = n < 0 ? "Ο έλεγχος ορθογραφίας δεν έτρεξε. Δοκίμασε ξανά." : n ? `Το AI διόρθωσε ${n} λέξεις (κίτρινες στον editor).` : "Το AI δεν βρήκε ορθογραφικά λάθη.";
+  b.disabled = false;
+};
 
 // ---------- grouping words into on-screen phrases ----------
 function textWidth(words) {
@@ -394,7 +445,7 @@ function renderEditor() {
   if (!cues.length) { ed.innerHTML = `<div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div>`; return; }
   ed.innerHTML = cues.map((c, i) => {
     const s = c.words[0].s, e = cueEnd(i);
-    const chips = c.words.map((w, j) => `<span class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}" data-i="${i}" data-j="${j}">${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
+    const chips = c.words.map((w, j) => `<span class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}${w.orig ? " fixed" : ""}" data-i="${i}" data-j="${j}"${w.orig ? ` title="Το AI το διόρθωσε. Ήταν: ${esc(w.orig)}"` : ""}>${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
     let we = "";
     if (sel && sel.ci === i) {
       const w = c.words[sel.wi];
