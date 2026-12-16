@@ -9,7 +9,7 @@
   --txt: #f5f5f6; --mute: #a1a1aa; --mute-2: #71717a;
   --ok: #22c55e; --radius: 16px; --radius-s: 10px;
   --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px -12px rgba(0,0,0,.6);
-  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;   /* full Greek support with accents in every weight */
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
