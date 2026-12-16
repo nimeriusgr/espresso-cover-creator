@@ -9,7 +9,7 @@
   const item = (id, href, label) => `<a class="nav${page === id ? " on" : ""}" href="${href}">${I[id]}<span>${label}</span></a>`;
   const side = document.getElementById("side");
   if (side) side.innerHTML =
-    `<a class="brand" href="./"><img src="e-box.png" alt=""><div class="wm"><b>ESPRESSO</b><span>STUDIO</span></div></a>
+    `<a class="brand" href="./"><img src="studio-logo.png" alt="ESPRESSO STUDIO"></a>
      <div class="sec-label">Εργαλεία</div>
      ${item("covers", "./", "Covers")}${item("subs", "subs.html", "Υπότιτλοι")}
      <div class="sec-label">Δημοσίευση</div>
