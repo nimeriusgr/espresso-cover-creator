@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESPRESSO ΥΠΟΤΙΤΛΟΙ</title>
+<link rel="icon" href="e-box.png">
+<style>
+  @font-face { font-family: "AvertaSubs"; src: url("averta-extrabold.otf") format("opentype"); font-weight: 800; }
+  :root { --red:#ED1C24; --bg:#141414; --panel:#1f1f1f; --line:#333; --txt:#f2f2f2; --mute:#9a9a9a; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header img { width:34px; height:34px; }
+  header h1 { font-size:18px; margin:0; font-weight:700; }
+  nav { margin-left:auto; display:flex; gap:6px; }
+  nav a { color:var(--mute); text-decoration:none; padding:6px 12px; border-radius:6px; border:1px solid var(--line); font-weight:600; font-size:14px; }
+  nav a.on { background:var(--red); color:#fff; border-color:var(--red); }
+  main { display:grid; grid-template-columns: 330px auto minmax(380px, 1fr); gap:20px; padding:20px; align-items:start; }
+  @media (max-width: 1200px) { main { grid-template-columns: 330px 1fr; } #editorWrap { grid-column: 1 / -1; } }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; padding:16px; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  label.h { font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  .drop { border:2px dashed #444; border-radius:10px; padding:20px; text-align:center; color:var(--mute); cursor:pointer; }
+  .drop.over { border-color:var(--red); color:var(--txt); }
+  .drop b { color:var(--txt); }
+  input[type=file] { display:none; }
+  .hint { font-size:12px; color:var(--mute); margin:0; }
+  textarea { width:100%; min-height:70px; resize:vertical; background:#111; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font:14px/1.4 system-ui, sans-serif; }
+  select, input[type=number], input[type=text] { background:#111; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:14px system-ui, sans-serif; }
+  .info { font-size:14px; }
+  button.main { background:var(--red); color:#fff; border:0; border-radius:8px; padding:12px 14px; font-weight:700; font-size:15px; cursor:pointer; }
+  button.sec { background:#2b2b2b; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; font-size:14px; }
+  button:disabled { opacity:.4; cursor:default; }
+  progress { width:100%; height:10px; accent-color:var(--red); }
+  .warn { background:#3a2a00; border:1px solid #6b5000; color:#ffd666; border-radius:8px; padding:8px 10px; font-size:13px; display:none; }
+  .row2 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  a.dl { display:inline-block; background:var(--red); color:#fff; text-decoration:none; border-radius:8px; padding:10px 14px; font-weight:700; }
+  .stage { display:flex; flex-direction:column; gap:10px; align-items:stretch; }
+  .stage canvas, .stage video.out { display:block; max-height:74vh; max-width:100%; border-radius:8px; background:#000; }
+  .player { display:flex; gap:8px; align-items:center; }
+  .player input[type=range] { flex:1; accent-color:var(--red); }
+  .tc { font-variant-numeric:tabular-nums; color:var(--mute); font-size:13px; min-width:90px; }
+  #editorWrap { display:flex; flex-direction:column; gap:10px; }
+  #editorWrap .top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  #editor { display:flex; flex-direction:column; gap:6px; max-height:74vh; overflow:auto; padding-right:4px; }
+  .cue { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px; }
+  .cue.on { border-color:var(--red); box-shadow:0 0 0 1px var(--red) inset; }
+  .cue .l1 { display:flex; gap:6px; align-items:center; }
+  .cue .time { font-variant-numeric:tabular-nums; font-size:12px; color:var(--mute); cursor:pointer; white-space:nowrap; }
+  .cue input.txt { flex:1; min-width:0; font-weight:600; }
+  .cue .tools button { background:none; border:1px solid var(--line); color:var(--mute); border-radius:5px; padding:2px 7px; cursor:pointer; font-size:13px; }
+  .cue .tools button:hover { color:var(--txt); border-color:#666; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chip { font-size:12px; border:1px solid var(--line); border-radius:5px; padding:2px 6px; cursor:pointer; background:#181818; }
+  .chip small { color:var(--mute); margin-left:4px; font-variant-numeric:tabular-nums; }
+  .chip.on { background:var(--red); border-color:var(--red); }
+  .chip.sel { outline:2px solid #fff; }
+  .chip.fixed { border-color:#d4a300; background:#3a2f00; }
+  .chip.fixed.on { background:var(--red); }
+  .chip.est { border-style:dashed; border-color:#5b8cff; }
+  .wedit { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--mute); background:#161616; border-radius:6px; padding:6px; }
+  .wedit input[type=number] { width:86px; padding:3px 6px; font-size:13px; }
+  .wedit input[type=text] { width:150px; padding:3px 6px; font-size:13px; }
+  .wedit button { padding:3px 8px; font-size:12px; }
+  .empty { color:var(--mute); font-size:14px; padding:20px; border:1px dashed var(--line); border-radius:8px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <img src="e-box.png" alt=""><h1>ESPRESSO COVER CREATOR</h1>
+  <nav><a href="./">Covers</a><a href="outro.html">Βίντεο</a><a href="subs.html" class="on">Υπότιτλοι</a></nav>
+</header>
+<main>
+  <section class="panel">
+    <label class="h">Βίντεο</label>
+    <div class="drop" id="drop"><b>Σύρε εδώ</b> το βίντεο<br>ή πάτα για επιλογή</div>
+    <input type="file" id="file" accept="video/*">
+    <div class="info" id="info"></div>
+    <label class="h" for="names">Κείμενο που ακούγεται</label>
+    <textarea id="names" style="min-height:150px" placeholder="Επικόλλησε εδώ όλο το κείμενο της εκφώνησης…"></textarea>
+    <p class="hint"><b>Αν βάλεις όλο το κείμενο</b>, οι υπότιτλοι γράφονται ακριβώς έτσι (100% σωστοί) και το Whisper βρίσκει μόνο πότε λέγεται η κάθε λέξη.</p>
+    <button class="main" id="go" disabled>Βγάλε υπότιτλους</button>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <p class="hint" id="status"></p>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:2px 0">
+    <div class="row2"><label class="h" for="perCue">Λέξεις ανά υπότιτλο</label>
+      <select id="perCue"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+    <div class="row2"><label class="h" for="ypos">Ύψος υποτίτλων</label><span class="hint" id="yposV" style="margin-left:auto"></span></div>
+    <input type="range" id="ypos" min="10" max="95" step="0.5" value="78.8" style="accent-color:var(--red)">
+    <p class="hint" style="margin-top:-6px">Ή σύρε τους υποτίτλους πάνω-κάτω μέσα στο βίντεο.</p>
+    <button class="main" id="render" disabled>Φτιάξε το βίντεο με υπότιτλους</button>
+    <div class="warn" id="warn">Το βίντεο γράφεται σε πραγματικό χρόνο — θέλει όσο κρατάει. Μείνε σε αυτή την καρτέλα μέχρι να τελειώσει.</div>
+    <div class="row2" id="result" style="display:none"><a class="dl" id="dl" download>Κατέβασε το βίντεο</a></div>
+    <button class="sec" id="srt" disabled>Κατέβασε αρχείο .srt</button>
+  </section>
+
+  <section class="stage">
+    <canvas id="cv" width="1080" height="1920"></canvas>
+    <video id="out" class="out" controls playsinline hidden></video>
+    <div class="player" id="player">
+      <button class="sec" id="play" disabled>▶</button>
+      <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+      <span class="tc" id="tc">0:00.00</span>
+    </div>
+    <p class="hint">Space: play / pause · Πάτα πάνω σε υπότιτλο ή λέξη για να πας εκεί.</p>
+  </section>
+
+  <section id="editorWrap">
+    <div class="top">
+      <label class="h" style="margin-right:auto">Editor</label>
+      <span class="hint">Όλοι οι χρόνοι</span>
+      <button class="sec" id="spellBtn" disabled title="Ξανατρέχει τον έλεγχο ορθογραφίας σε όλο το κείμενο">✓ Ορθογραφία AI</button>
+      <button class="sec" data-shift="-0.1">−0,1″</button><button class="sec" data-shift="0.1">+0,1″</button>
+    </div>
+    <div id="editor"><div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const BASE_PROMPT = "Espresso, EspressoTV, espressonews.gr, Feel Famous.";
+const HALLUCINATION = /(υπότιτλοι|υποτιτλισμ|subtitles? by|authorwave|amara\.org|ευχαριστ\S*\s+(πολύ\s+)?(για την παρακολούθηση|που παρακολουθήσατε))/i;
+const PUNCT = /[.,;!?:…·»"]$/;
+// short words that should start the next subtitle instead of dangling at the end of one
+const GLUE = new Set("ο η το οι τα τον την της του των τη στο στη στην στον στα στις στους σε με και για από που να θα ως ή κι".split(" "));
+
+// ---------- state ----------
+let file = null, fileURL = null, pickId = 0;
+let cues = [];                     // [{words:[{w, s, e}]}]
+let sel = null;                    // {ci, wi} selected word
+const video = document.createElement("video"); video.playsInline = true; video.preload = "auto";
+const cv = $("cv"), ctx = cv.getContext("2d");
+
+// ---------- file pick ----------
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => { pick(e.target.files[0]); e.target.value = ""; };
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { e.stopPropagation(); pick(e.dataTransfer.files[0]); });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
+
+const fmt = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + s.toFixed(2).padStart(5, "0"); };
+const fmtShort = t => { const m = Math.floor(t / 60), s = Math.round(t % 60); return m + ":" + String(s).padStart(2, "0"); };
+
+async function pick(f) {
+  if (!f) return;
+  const my = ++pickId;
+  const fail = msg => { if (my === pickId) { $("info").innerHTML = `<span style="color:#ff8a8a">${msg}</span>`; $("go").disabled = true; } };
+  if (!(f.type.startsWith("video/") || /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name))) { fail(`Το «${esc(f.name)}» δεν είναι βίντεο.`); return; }
+  $("info").textContent = `Φόρτωση «${f.name}»…`;
+  const url = URL.createObjectURL(f);
+  video.src = url;
+  const res = await Promise.race([
+    new Promise(r => video.onloadeddata = () => r("ok")),
+    new Promise(r => video.onerror = () => r("err")),
+    new Promise(r => setTimeout(() => r("timeout"), 20000))]);
+  if (my !== pickId) return;
+  if (res !== "ok" || !video.videoWidth) {
+    URL.revokeObjectURL(url);
+    fail(`Ο browser δεν μπορεί να διαβάσει την εικόνα του «${esc(f.name)}» (συνήθως .mov σε ProRes). Κάνε export σε <b>MP4 (H.264)</b> και ξαναδοκίμασε.`); return;
+  }
+  file = f; if (fileURL) URL.revokeObjectURL(fileURL); fileURL = url;
+  cv.width = video.videoWidth; cv.height = video.videoHeight;
+  setY(defaultY(), false);
+  $("info").innerHTML = `<b>${esc(f.name)}</b><br>${video.videoWidth}×${video.videoHeight} · ${fmtShort(video.duration)}`;
+  cues = []; sel = null; renderEditor();
+  $("go").disabled = false; $("play").disabled = false; $("seek").disabled = false;
+  $("render").disabled = true; $("srt").disabled = true; $("spellBtn").disabled = true;
+  $("result").style.display = "none"; $("out").hidden = true; cv.hidden = false; $("player").style.display = "";
+  video.currentTime = 0; await new Promise(r => { video.addEventListener("seeked", r, { once: true }); setTimeout(r, 1500); });
+  draw();
+}
+
+// ---------- subtitle look (measured from the "Παρτάρες" reference, 1080×1920) ----------
+// Averta ExtraBold (upright) 63.5px, white with dark outline; active word in a red box (#F40202) 66px tall; centre at 78.8 % of height.
+const STYLE = { fs:63.5, boxH:66, pad:11, radius:6, stroke:7, red:"#F40202", yV:0.7878, yH:0.84, maxW:0.86 };
+function cueEnd(i) {
+  const c = cues[i], last = c.words[c.words.length - 1], next = cues[i + 1];
+  if (next && next.words[0].s - last.e < 1.2) return next.words[0].s;
+  return last.e + 0.5;
+}
+function activeCue(t) {
+  for (let i = 0; i < cues.length; i++) if (cues[i].words.length && t >= cues[i].words[0].s && t < cueEnd(i)) return i;
+  return -1;
+}
+function drawSubs(c2, W, H, t) {
+  const i = activeCue(t); if (i < 0) return;
+  const words = cues[i].words, k = Math.min(W, H) / 1080;
+  let fs = STYLE.fs * k;
+  c2.save();
+  c2.font = `800 ${fs}px "AvertaSubs", sans-serif`;
+  let sp = c2.measureText(" ").width, ws = words.map(w => c2.measureText(w.w).width);
+  let total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
+  const maxW = W * STYLE.maxW;
+  if (total > maxW && words.length === 1) { const f = maxW / total; fs *= f; sp *= f; ws = ws.map(x => x * f); total = maxW; c2.font = `800 ${fs}px "AvertaSubs", sans-serif`; }
+  const s = fs / STYLE.fs;                     // scale of box metrics with the (possibly shrunk) font
+  const cy = H * yPos / 100;
+  const base = cy + 23.5 * s, top = cy - STYLE.boxH / 2 * s;
+  let act = -1;
+  for (let j = 0; j < words.length; j++) {
+    const until = j < words.length - 1 ? words[j + 1].s : words[j].e + 0.15;
+    if (t >= words[j].s && t < until) act = j;
+  }
+  let x = (W - total) / 2;
+  const xs = ws.map(w => { const x0 = x; x += w + sp; return x0; });
+  if (act >= 0) {
+    c2.fillStyle = STYLE.red;
+    const bx = xs[act] - STYLE.pad * s, bw = ws[act] + 2 * STYLE.pad * s, bh = STYLE.boxH * s;
+    c2.beginPath(); c2.roundRect ? c2.roundRect(bx, top, bw, bh, STYLE.radius * s) : c2.rect(bx, top, bw, bh); c2.fill();
+  }
+  c2.textBaseline = "alphabetic"; c2.textAlign = "left"; c2.lineJoin = "round";
+  c2.lineWidth = STYLE.stroke * s; c2.strokeStyle = "rgba(0,0,0,0.85)";
+  words.forEach((w, j) => c2.strokeText(w.w, xs[j], base));
+  c2.fillStyle = "#fff";
+  words.forEach((w, j) => c2.fillText(w.w, xs[j], base));
+  c2.restore();
+}
+function drawSample(c2, W, H) {   // shows where subtitles will sit while moving them
+  const keep = cues; cues = [{ words: [{ w: "Εδώ θα", s: 0, e: 1 }, { w: "είναι οι", s: 1, e: 2 }, { w: "υπότιτλοι", s: 2, e: 3 }] }];
+  drawSubs(c2, W, H, 0.5); cues = keep;
+}
+function drawFrame(c2, v, W, H) {
+  const s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
+  c2.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
+
+// ---------- subtitle height ----------
+let yPos = 78.8, guideUntil = 0;
+function setY(v, guide) {
+  yPos = Math.max(10, Math.min(95, +v)); $("ypos").value = yPos; $("yposV").textContent = yPos.toFixed(1) + " %";
+  try { localStorage.setItem("subsY_" + (cv.width < cv.height ? "v" : "h"), yPos); } catch {}
+  if (guide) guideUntil = performance.now() + 1500;
+  draw(); if (guide) setTimeout(draw, 1550);
+}
+function defaultY() {
+  const vert = cv.width < cv.height, saved = parseFloat(localStorage.getItem("subsY_" + (vert ? "v" : "h")) || "");
+  return isNaN(saved) ? (vert ? 78.8 : 84) : saved;
+}
+$("ypos").oninput = e => setY(e.target.value, true);
+let dragging = false;
+const yFromEvent = e => { const r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height * 100; };
+cv.addEventListener("pointerdown", e => { if (!video.videoWidth || cv.hidden) return; dragging = true; cv.setPointerCapture(e.pointerId); setY(yFromEvent(e), true); });
+cv.addEventListener("pointermove", e => { if (dragging) setY(yFromEvent(e), true); });
+cv.addEventListener("pointerup", () => dragging = false);
+cv.style.cursor = "ns-resize";
+
+// ---------- preview player ----------
+let lastActive = -2;
+function draw() {
+  if (!video.videoWidth) return;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+  drawFrame(ctx, video, cv.width, cv.height);
+  if (activeCue(video.currentTime) >= 0) drawSubs(ctx, cv.width, cv.height, video.currentTime);
+  else if (performance.now() < guideUntil) drawSample(ctx, cv.width, cv.height);
+  $("tc").textContent = fmt(video.currentTime);
+  if (video.duration) $("seek").value = Math.round(video.currentTime / video.duration * 1000);
+  const a = activeCue(video.currentTime);
+  if (a !== lastActive) {
+    document.querySelectorAll(".cue.on").forEach(el => el.classList.remove("on"));
+    const el = document.querySelector(`.cue[data-i="${a}"]`);
+    if (el) { el.classList.add("on"); if (!video.paused) el.scrollIntoView({ block:"nearest" }); }
+    lastActive = a;
+  }
+  document.querySelectorAll(".chip.on").forEach(el => el.classList.remove("on"));
+  if (a >= 0) {
+    const t = video.currentTime, ws = cues[a].words;
+    ws.forEach((w, j) => { const until = j < ws.length - 1 ? ws[j + 1].s : w.e + 0.15;
+      if (t >= w.s && t < until) { const el = document.querySelector(`.chip[data-i="${a}"][data-j="${j}"]`); if (el) el.classList.add("on"); } });
+  }
+}
+function loop() { draw(); if (!video.paused) requestAnimationFrame(loop); }
+video.onplay = () => { $("play").textContent = "❚❚"; requestAnimationFrame(loop); };
+video.onpause = () => { $("play").textContent = "▶"; draw(); };
+video.onseeked = () => draw();
+$("play").onclick = () => { showPreview(); video.paused ? video.play() : video.pause(); };
+$("seek").oninput = e => { if (video.duration) video.currentTime = e.target.value / 1000 * video.duration; };
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName) && video.videoWidth) {
+    e.preventDefault(); video.paused ? video.play() : video.pause();
+  }
+});
+function showPreview() { cv.hidden = false; $("out").hidden = true; $("player").style.display = ""; }
+function seekTo(t) { showPreview(); video.pause(); video.currentTime = Math.max(0, t); }
+document.fonts.load('800 64px "AvertaSubs"').then(draw);
+$("yposV").textContent = yPos.toFixed(1) + " %";
+
+// ---------- audio → Whisper ----------
+function wavB64(pcm, rate) {
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) { const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(new Blob([buf])); });
+}
+// split long audio at the quietest moment between 75 and 105 s, so no word is cut in half
+function chunks(pcm, rate) {
+  const out = []; let start = 0;
+  while (pcm.length - start > 120 * rate) {
+    const a = start + 75 * rate, b = start + 105 * rate, win = Math.round(0.05 * rate);
+    let best = a, bestE = Infinity;
+    for (let i = a; i < b; i += win) { let e = 0; for (let j = i; j < i + win; j++) e += pcm[j] * pcm[j]; if (e < bestE) { bestE = e; best = i; } }
+    out.push([start, best]); start = best;
+  }
+  out.push([start, pcm.length]); return out;
+}
+async function transcribe() {
+  const go = $("go"); go.disabled = true; $("render").disabled = true; $("srt").disabled = true;
+  const st = $("status"), prog = $("prog"); prog.hidden = false; prog.value = 0;
+  try {
+    st.textContent = "Διαβάζω τον ήχο…";
+    const ac = new AudioContext();
+    let decoded;
+    try { decoded = await ac.decodeAudioData(await file.arrayBuffer()); }
+    catch { throw new Error("Δεν βρέθηκε ήχος που να διαβάζεται σε αυτό το βίντεο."); }
+    finally { ac.close(); }
+    const RATE = 16000, off = new OfflineAudioContext(1, Math.ceil(decoded.duration * RATE), RATE);
+    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const parts = chunks(pcm, RATE), words = [];
+    const names = $("names").value.replace(/\s+/g, " ").trim();
+    const total = pcm.length;
+    let prevTail = "";
+    for (let p = 0; p < parts.length; p++) {
+      st.textContent = parts.length > 1 ? `Το Whisper ακούει… κομμάτι ${p + 1} από ${parts.length}` : "Το Whisper ακούει…";
+      const [a, b] = parts[p], offset = a / RATE;
+      const audio = await wavB64(pcm.subarray(a, b), RATE);
+      // give Whisper the part of the text around this chunk (helps it hear names right)
+      const from = Math.max(0, Math.floor(names.length * a / total) - 80);
+      const hint = names.length > 450 ? names.slice(from, from + 450) : names;
+      const prompt = [BASE_PROMPT, hint, prevTail].filter(Boolean).join(" ").slice(-600);
+      let r, tries = 0;
+      while (true) {
+        try {
+          const res = await fetch("/api/transcribe", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ audio, prompt }) });
+          r = await res.json(); if (!res.ok || r.error) throw new Error(r.error || res.status); break;
+        } catch (e) { if (++tries >= 3) throw new Error("Το Whisper δεν απάντησε (" + e.message + "). Δοκίμασε ξανά."); await new Promise(z => setTimeout(z, 1500 * tries)); }
+      }
+      for (const sg of r.segments || []) {
+        if (HALLUCINATION.test(sg.text || "") || (sg.no_speech_prob > 0.8 && sg.avg_logprob < -0.8)) continue;
+        for (const w of sg.words || []) {
+          const t = (w.word || "").trim(); if (!t) continue;
+          words.push({ w: t, s: +(w.start + offset).toFixed(3), e: +(w.end + offset).toFixed(3) });
+        }
+      }
+      prevTail = (r.text || "").slice(-200);
+      prog.value = (p + 1) / parts.length;
+    }
+    if (!words.length) throw new Error("Δεν ακούστηκε ομιλία.");
+    const script = names.split(" ").filter(Boolean);
+    if (script.length >= 8 && script.length >= 0.5 * words.length) {
+      // the full text was given: subtitles = that text, word for word; Whisper only gives the timing
+      st.textContent = "Ταιριάζω το κείμενό σου με τη φωνή…";
+      const { out, est } = alignScript(script, words);
+      cues = group(out); sel = null; fitCues(); renderEditor(); draw();
+      st.textContent = `Έτοιμο: οι υπότιτλοι είναι ακριβώς το κείμενό σου (${out.length} λέξεις, ${cues.length} υπότιτλοι). ` +
+        (est ? `${est} λέξεις δεν ακούστηκαν καθαρά — ο χρόνος τους είναι κατ' εκτίμηση (μπλε διακεκομμένες στον editor).` : "Όλες οι λέξεις συγχρονίστηκαν με τη φωνή.");
+      $("spellBtn").disabled = true;
+    } else {
+      st.textContent = "Έλεγχος ορθογραφίας με AI…";
+      const fixed = await spellCheck(words, names);
+      cues = group(words); sel = null; fitCues(); renderEditor(); draw();
+      st.textContent = `Έτοιμο: ${words.length} λέξεις σε ${cues.length} υπότιτλους. ` +
+        (fixed < 0 ? "Ο έλεγχος ορθογραφίας δεν έτρεξε (δοκίμασε «✓ Ορθογραφία AI»). " : fixed ? `Το AI διόρθωσε ${fixed} λέξεις (κίτρινες στον editor). ` : "Το AI δεν βρήκε ορθογραφικά λάθη. ") +
+        "Δες τους στον editor και διόρθωσε ό,τι χρειάζεται.";
+      $("spellBtn").disabled = false;
+    }
+    $("render").disabled = false; $("srt").disabled = false;
+  } catch (e) { st.innerHTML = `<span style="color:#ff8a8a">${esc(e.message)}</span>`; }
+  prog.hidden = true; go.disabled = false;
+}
+$("go").onclick = transcribe;
+
+// ---------- full text given: align its words to Whisper's timed words ----------
+// Edit-distance alignment (like a diff): each word of the text takes the time of the heard word it matches;
+// words that were not heard clearly get times spread between their neighbours.
+function alignScript(script, heard) {
+  const n = script.length, m = heard.length, A = script.map(norm), H = heard.map(w => norm(w.w));
+  const GAP = 0.65, W1 = m + 1;
+  const sub = (i, j) => { const a = A[i], b = H[j]; if (a === b) return 0; if (!a || !b) return 1.2;
+    const d = lev(a, b) / Math.max(a.length, b.length); return d < 0.5 ? d : 1.2; };
+  let prev = new Float64Array(W1), cur = new Float64Array(W1);
+  const bt = new Uint8Array((n + 1) * W1);              // 1 = diagonal, 2 = skip text word, 3 = skip heard word
+  for (let j = 1; j <= m; j++) { prev[j] = j * GAP; bt[j] = 3; }
+  for (let i = 1; i <= n; i++) {
+    cur[0] = i * GAP; bt[i * W1] = 2;
+    for (let j = 1; j <= m; j++) {
+      const d = prev[j - 1] + sub(i - 1, j - 1), u = prev[j] + GAP, l = cur[j - 1] + GAP;
+      if (d <= u && d <= l) { cur[j] = d; bt[i * W1 + j] = 1; } else if (u <= l) { cur[j] = u; bt[i * W1 + j] = 2; } else { cur[j] = l; bt[i * W1 + j] = 3; }
+    }
+    [prev, cur] = [cur, prev];
+  }
+  const match = new Array(n).fill(-1);
+  for (let i = n, j = m; i > 0 || j > 0;) {
+    const b = bt[i * W1 + j];
+    if (b === 1) { if (sub(i - 1, j - 1) < 1) match[i - 1] = j - 1; i--; j--; } else if (b === 2) i--; else j--;
+  }
+  const out = script.map((w, i) => match[i] >= 0 ? { w, s: heard[match[i]].s, e: heard[match[i]].e } : { w, s: NaN, e: NaN, est: true });
+  // fill unmatched runs between known neighbours, by word length
+  let est = 0;
+  for (let i = 0; i < n;) {
+    if (!out[i].est) { i++; continue; }
+    let k = i; while (k < n && out[k].est) k++;
+    const t0 = i > 0 ? out[i - 1].e : Math.max(0, (k < n ? out[k].s : 0) - 0.3 * (k - i));
+    const t1 = k < n ? out[k].s : t0 + 0.3 * (k - i);
+    const len = out.slice(i, k).reduce((a, w) => a + w.w.length + 1, 0);
+    let acc = t0;
+    for (let q = i; q < k; q++) { const d = (Math.max(t1, t0 + 0.05) - t0) * (out[q].w.length + 1) / len; out[q].s = +acc.toFixed(3); out[q].e = +(acc + d).toFixed(3); acc += d; est++; }
+    i = k;
+  }
+  for (let i = 1; i < n; i++) if (out[i].s < out[i - 1].s) out[i].s = out[i - 1].s;   // keep order
+  return { out, est };
+}
+
+// ---------- AI spelling check (Llama 3.3 on Workers AI) ----------
+// Only small, spelling-sized changes are accepted, so the AI can never rewrite what was said.
+const norm = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const smallChange = (a, b) => { const x = norm(a), y = norm(b); return !!y && lev(x, y) <= Math.max(2, Math.ceil(0.45 * Math.max(x.length, y.length))); };
+async function spellCheck(words, names) {   // returns number of fixed words, or -1 if the check failed
+  let fixed = 0;
+  try {
+    for (let a = 0; a < words.length; a += 150) {
+      const part = words.slice(a, a + 150);
+      let r = null;
+      for (let tries = 1; ; tries++) {
+        try {
+          const res = await fetch("/api/spell", { method:"POST", headers:{ "Content-Type":"application/json" },
+            body: JSON.stringify({ words: part.map(w => w.w), names: [BASE_PROMPT, names].filter(Boolean).join(" ") }) });
+          r = await res.json();
+          if (!res.ok || !Array.isArray(r.words) || r.words.length !== part.length) throw new Error(r.error || "bad reply");
+          break;
+        } catch (e) { if (tries >= 3) throw e; await new Promise(z => setTimeout(z, 1500 * tries)); }
+      }
+      r.words.forEach((nw, j) => {
+        const w = part[j], t = String(nw).trim();
+        if (t && t !== w.w && !/\s/.test(t) && smallChange(w.w, t)) { if (!w.orig) w.orig = w.w; w.w = t; fixed++; }
+      });
+    }
+  } catch (e) { console.warn("spell check:", e); return fixed || -1; }
+  return fixed;
+}
+$("spellBtn").onclick = async () => {
+  const b = $("spellBtn"); b.disabled = true; const st = $("status"); st.textContent = "Έλεγχος ορθογραφίας με AI…";
+  const all = cues.flatMap(c => c.words);
+  const n = await spellCheck(all, $("names").value.replace(/\s+/g, " ").trim());
+  fitCues(); renderEditor(); draw();
+  st.textContent = n < 0 ? "Ο έλεγχος ορθογραφίας δεν έτρεξε. Δοκίμασε ξανά." : n ? `Το AI διόρθωσε ${n} λέξεις (κίτρινες στον editor).` : "Το AI δεν βρήκε ορθογραφικά λάθη.";
+  b.disabled = false;
+};
+
+// ---------- grouping words into on-screen phrases ----------
+function textWidth(words) {
+  const k = Math.min(cv.width, cv.height) / 1080;
+  ctx.save(); ctx.font = `800 ${STYLE.fs * k}px "AvertaSubs", sans-serif`;
+  const w = ctx.measureText(words.map(x => x.w).join(" ")).width; ctx.restore(); return w;
+}
+function group(words) {
+  const max = +$("perCue").value, maxW = cv.width * STYLE.maxW, out = [];
+  let cur = [];
+  for (const w of words) {
+    const prev = cur[cur.length - 1];
+    // keep foreign names together ("Feel Famous", "Void the party") even past the word limit
+    const latinRun = /^[A-Za-z0-9]/.test(prev?.w || "") && /^[A-Za-z0-9]/.test(w.w) && cur.length < max + 2;
+    if (cur.length && ((cur.length >= max && !latinRun) || PUNCT.test(prev.w) || w.s - prev.e > 0.6 || textWidth([...cur, w]) > maxW)) {
+      const carry = cur.length > 1 && !PUNCT.test(prev.w) && w.s - prev.e <= 0.6 && GLUE.has(prev.w.toLowerCase()) ? [cur.pop()] : [];
+      out.push({ words: cur }); cur = carry;
+    }
+    cur.push({ ...w });
+  }
+  if (cur.length) out.push({ words: cur });
+  return out;
+}
+function fitCues() {          // never two lines: a phrase that does not fit is split into more subtitles
+  const maxW = cv.width * STYLE.maxW, out = [];
+  for (const c of cues) {
+    let cur = [];
+    for (const w of c.words) { if (cur.length && textWidth([...cur, w]) > maxW) { out.push({ words: cur }); cur = []; } cur.push(w); }
+    if (cur.length) out.push({ words: cur });
+  }
+  if (out.length !== cues.length) sel = null;
+  cues = out;
+}
+$("perCue").onchange = () => { if (!cues.length) return; cues = group(cues.flatMap(c => c.words)); sel = null; renderEditor(); draw(); };
+
+// ---------- editor ----------
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+function renderEditor() {
+  const ed = $("editor");
+  if (!cues.length) { ed.innerHTML = `<div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div>`; return; }
+  ed.innerHTML = cues.map((c, i) => {
+    const s = c.words[0].s, e = cueEnd(i);
+    const chips = c.words.map((w, j) => `<span class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}${w.orig ? " fixed" : ""}${w.est ? " est" : ""}" data-i="${i}" data-j="${j}"${w.orig ? ` title="Το AI το διόρθωσε. Ήταν: ${esc(w.orig)}"` : w.est ? ` title="Δεν ακούστηκε καθαρά: ο χρόνος είναι κατ' εκτίμηση"` : ""}>${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
+    let we = "";
+    if (sel && sel.ci === i) {
+      const w = c.words[sel.wi];
+      we = `<div class="wedit">Λέξη <input type="text" data-k="w" value="${esc(w.w)}">
+        αρχή <input type="number" step="0.01" data-k="s" value="${w.s.toFixed(2)}">
+        τέλος <input type="number" step="0.01" data-k="e" value="${w.e.toFixed(2)}">
+        <button class="sec" data-k="now">αρχή = τώρα</button></div>`;
+    }
+    return `<div class="cue" data-i="${i}">
+      <div class="l1"><span class="time" title="Πήγαινε εδώ">${fmt(s)} → ${fmt(e)}</span>
+        <input class="txt" type="text" value="${esc(c.words.map(w => w.w).join(" "))}" spellcheck="true" lang="el">
+        <span class="tools"><button data-a="split" title="Κόψε στο σημείο του κέρσορα">✂</button><button data-a="merge" title="Ένωσε με τον επόμενο">⤓</button><button data-a="add" title="Νέος υπότιτλος από κάτω">＋</button><button data-a="del" title="Διαγραφή">✕</button></span></div>
+      <div class="chips">${chips}</div>${we}</div>`;
+  }).join("");
+  lastActive = -2;
+}
+// re-tokenise edited text; keep timings when the word count is the same, else spread them by word length
+function retext(i, text) {
+  const toks = text.trim().split(/\s+/).filter(Boolean), old = cues[i].words;
+  if (!toks.length) { cues.splice(i, 1); return; }
+  if (toks.length === old.length) { toks.forEach((t, j) => old[j].w = t); return; }
+  const s = old[0].s, e = old[old.length - 1].e, total = toks.reduce((a, t) => a + t.length + 1, 0);
+  let acc = s;
+  cues[i].words = toks.map(t => { const d = (e - s) * (t.length + 1) / total, w = { w: t, s: +acc.toFixed(3), e: +(acc + d).toFixed(3) }; acc += d; return w; });
+}
+const ed = $("editor");
+ed.addEventListener("click", e => {
+  const cueEl = e.target.closest(".cue"); if (!cueEl) return;
+  const i = +cueEl.dataset.i;
+  if (e.target.closest(".time")) { seekTo(cues[i].words[0].s); return; }
+  const chip = e.target.closest(".chip");
+  if (chip) { sel = { ci: i, wi: +chip.dataset.j }; renderEditor(); seekTo(cues[i].words[sel.wi].s); return; }
+  const a = e.target.dataset.a;
+  if (a === "split") {
+    const inp = cueEl.querySelector("input.txt"), before = inp.value.slice(0, inp.selectionStart ?? inp.value.length).trim();
+    const n = before ? before.split(/\s+/).length : 0, ws = cues[i].words;
+    if (n > 0 && n < ws.length) { cues.splice(i, 1, { words: ws.slice(0, n) }, { words: ws.slice(n) }); sel = null; renderEditor(); draw(); }
+  } else if (a === "merge" && i < cues.length - 1) {
+    cues[i].words.push(...cues[i + 1].words); cues.splice(i + 1, 1); sel = null; fitCues(); renderEditor(); draw();
+  } else if (a === "del") {
+    cues.splice(i, 1); sel = null; renderEditor(); draw();
+  } else if (a === "add") {
+    const last = cues[i].words[cues[i].words.length - 1], next = cues[i + 1];
+    const s = last.e + 0.05, e2 = next ? Math.max(s + 0.3, next.words[0].s - 0.05) : s + 1;
+    cues.splice(i + 1, 0, { words: [{ w: "…", s: +s.toFixed(3), e: +e2.toFixed(3) }] }); sel = { ci: i + 1, wi: 0 }; renderEditor(); draw();
+  } else if (e.target.dataset.k === "now") {
+    const w = cues[i].words[sel.wi], d = w.e - w.s; w.s = +video.currentTime.toFixed(3); w.e = +(w.s + Math.max(0.1, d)).toFixed(3);
+    fixOrder(i); renderEditor(); draw();
+  }
+});
+ed.addEventListener("change", e => {
+  const cueEl = e.target.closest(".cue"); if (!cueEl) return;
+  const i = +cueEl.dataset.i;
+  if (e.target.classList.contains("txt")) { retext(i, e.target.value); sel = null; fitCues(); renderEditor(); draw(); return; }
+  const k = e.target.dataset.k; if (!k || !sel) return;
+  const w = cues[i].words[sel.wi];
+  if (k === "w") { const v = e.target.value.trim(); if (v) w.w = v.replace(/\s+/g, " "); }
+  if (k === "s") { const v = parseFloat(e.target.value); if (!isNaN(v)) { w.s = Math.max(0, v); if (w.e < w.s + 0.05) w.e = w.s + 0.05; } }
+  if (k === "e") { const v = parseFloat(e.target.value); if (!isNaN(v)) w.e = Math.max(w.s + 0.05, v); }
+  fixOrder(i); if (k === "w") fitCues(); renderEditor(); draw(); if (k !== "w") seekTo(w.s);
+});
+ed.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
+function fixOrder(i) { cues[i].words.sort((a, b) => a.s - b.s); cues.sort((a, b) => a.words[0].s - b.words[0].s); }
+document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => {
+  const d = +b.dataset.shift; cues.forEach(c => c.words.forEach(w => { w.s = Math.max(0, +(w.s + d).toFixed(3)); w.e = Math.max(w.s + 0.05, +(w.e + d).toFixed(3)); }));
+  renderEditor(); draw();
+});
+
+// ---------- SRT ----------
+$("srt").onclick = () => {
+  const ts = t => { const ms = Math.round(t * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
+    return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")},${String(ms % 1000).padStart(3,"0")}`; };
+  const txt = cues.map((c, i) => `${i + 1}\n${ts(c.words[0].s)} --> ${ts(cueEnd(i))}\n${c.words.map(w => w.w).join(" ")}\n`).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + txt], { type:"text/plain" }));
+  a.download = file.name.replace(/\.[^.]+$/, "") + ".srt"; a.click();
+};
+
+// ---------- burn into a new video (real time, like the Βίντεο page) ----------
+function pickMime() {
+  const opts = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+}
+$("render").onclick = async () => {
+  const btn = $("render"); btn.disabled = true; $("go").disabled = true; video.pause();
+  const mime = pickMime();
+  if (!mime) { $("status").textContent = "Ο browser δεν υποστηρίζει εγγραφή βίντεο. Δοκίμασε Chrome ή Edge."; btn.disabled = false; return; }
+  $("status").textContent = "Προετοιμασία…";
+  const main = document.createElement("video"); main.src = fileURL; main.playsInline = true; main.preload = "auto";
+  await new Promise(r => main.onloadeddata = r);
+  const W = main.videoWidth, H = main.videoHeight;
+  const rc = document.createElement("canvas"); rc.width = W; rc.height = H; const rctx = rc.getContext("2d");
+  cv.hidden = false; $("out").hidden = true;
+  const ac = new AudioContext(); await ac.resume();
+  const dest = ac.createMediaStreamDestination();
+  ac.createMediaElementSource(main).connect(dest);
+  const stream = new MediaStream([...rc.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 });
+  const chunksOut = []; rec.ondataavailable = e => e.data.size && chunksOut.push(e.data);
+  const done = new Promise(r => rec.onstop = r);
+  const cur = main;
+  const total = main.duration;
+  const prog = $("prog"); prog.hidden = false; prog.value = 0; $("warn").style.display = "block";
+  const ticker = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 1000 / 30);"], { type: "text/javascript" })));
+  const tick = () => {
+    rctx.fillStyle = "#000"; rctx.fillRect(0, 0, W, H);
+    drawFrame(rctx, cur, W, H);
+    drawSubs(rctx, W, H, main.currentTime);
+    ctx.drawImage(rc, 0, 0, cv.width, cv.height);
+    const t = main.currentTime;
+    prog.value = t / total; $("status").textContent = `Γράφεται… ${fmtShort(t)} / ${fmtShort(total)}`;
+  };
+  ticker.onmessage = tick;
+  tick(); rec.start(1000);
+  await main.play(); await new Promise(r => main.onended = r);
+  await new Promise(r => setTimeout(r, 150));
+  ticker.terminate(); rec.stop(); await done; ac.close();
+  const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+  const out = new Blob(chunksOut, { type: mime.split(";")[0] }), url = URL.createObjectURL(out);
+  $("dl").href = url; $("dl").download = `${file.name.replace(/\.[^.]+$/, "")} ΥΠΟΤΙΤΛΟΙ.${ext}`;
+  $("dl").textContent = `Κατέβασε το βίντεο (${(out.size / 1048576).toFixed(1)} MB)`;
+  $("result").style.display = "flex"; $("warn").style.display = "none"; prog.hidden = true;
+  $("status").textContent = ext === "mp4" ? "Έτοιμο." : "Έτοιμο (WebM — ο browser δεν γράφει MP4).";
+  const ov = $("out"); ov.src = url; ov.hidden = false; cv.hidden = true; $("player").style.display = "none";
+  btn.disabled = false; $("go").disabled = false;
+};
+</script>
+</body>
+</html>
