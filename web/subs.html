@@ -521,7 +521,7 @@ function renderEditor() {
     return `<div class="cue" data-i="${i}">
       <div class="l1"><span class="time" title="Πήγαινε εδώ">${fmt(s)} → ${fmt(e)}</span>
         <input class="txt" type="text" value="${esc(c.words.map(w => w.w).join(" "))}" spellcheck="true" lang="el">
-        <span class="tools"><button data-a="split" title="Κόψε στο σημείο του κέρσορα">✂</button><button data-a="merge" title="Ένωσε με τον επόμενο">⤓</button><button data-a="add" title="Νέος υπότιτλος από κάτω">＋</button><button data-a="del" title="Διαγραφή">✕</button></span></div>
+        <span class="tools"><button data-a="split" title="Κόψε στο σημείο του κέρσορα">✂</button><button data-a="mergeUp" title="Ένωσε με τον προηγούμενο">⤒</button><button data-a="merge" title="Ένωσε με τον επόμενο">⤓</button><button data-a="add" title="Νέος υπότιτλος από κάτω">＋</button><button data-a="del" title="Διαγραφή">✕</button></span></div>
       <div class="chips">${chips}</div>${we}</div>`;
   }).join("");
   lastActive = -2;
@@ -549,6 +549,8 @@ ed.addEventListener("click", e => {
     if (n > 0 && n < ws.length) { cues.splice(i, 1, { words: ws.slice(0, n) }, { words: ws.slice(n) }); sel = null; renderEditor(); draw(); }
   } else if (a === "merge" && i < cues.length - 1) {
     cues[i].words.push(...cues[i + 1].words); cues.splice(i + 1, 1); sel = null; fitCues(); renderEditor(); draw();
+  } else if (a === "mergeUp" && i > 0) {
+    cues[i - 1].words.push(...cues[i].words); cues.splice(i, 1); sel = null; fitCues(); renderEditor(); draw();
   } else if (a === "del") {
     cues.splice(i, 1); sel = null; renderEditor(); draw();
   } else if (a === "add") {
