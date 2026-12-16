@@ -66,7 +66,7 @@
   #editor.dragging .cue.target { outline:2px dashed rgba(237,28,36,.55); outline-offset:-2px; }
   #editor.dragging .cue.over { outline:2px solid var(--red); background:rgba(237,28,36,.12); }
   .wedit { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--mute); background:#161616; border-radius:6px; padding:6px; }
-  .wedit input[type=number] { width:86px; padding:3px 6px; font-size:13px; }
+  .wedit input[type=text].tm { width:86px; }
   .wedit input[type=text] { width:150px; padding:3px 6px; font-size:13px; }
   .wedit button { padding:3px 8px; font-size:12px; }
   .empty { color:var(--mute); font-size:14px; padding:20px; border:1px dashed var(--line); border-radius:8px; text-align:center; }
@@ -121,8 +121,9 @@
   <section id="editorWrap">
     <div class="top">
       <label class="h" style="margin-right:auto">Editor</label>
-      <span class="hint">Όλοι οι χρόνοι</span>
+      <button class="sec" id="undo" disabled title="Αναίρεση τελευταίας αλλαγής (Ctrl+Z)">↶ Αναίρεση</button>
       <button class="sec" id="spellBtn" disabled title="Ξανατρέχει τον έλεγχο ορθογραφίας σε όλο το κείμενο">✓ Ορθογραφία AI</button>
+      <span class="hint">Όλοι οι χρόνοι</span>
       <button class="sec" data-shift="-0.1">−0,1″</button><button class="sec" data-shift="0.1">+0,1″</button>
     </div>
     <div id="editor"><div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div></div>
@@ -180,7 +181,7 @@ async function pick(f) {
   cv.width = video.videoWidth; cv.height = video.videoHeight;
   setY(defaultY(), false);
   $("info").innerHTML = `<b>${esc(f.name)}</b><br>${video.videoWidth}×${video.videoHeight} · ${fmtShort(video.duration)}`;
-  cues = []; sel = null; renderEditor();
+  cues = []; sel = null; undoStack = []; lastSnap = "[]"; renderEditor();
   $("go").disabled = false; $("play").disabled = false; $("seek").disabled = false;
   $("render").disabled = true; $("srt").disabled = true; $("spellBtn").disabled = true;
   $("result").style.display = "none"; $("out").hidden = true; cv.hidden = false; $("player").style.display = "";
@@ -510,7 +511,7 @@ $("perCue").onchange = () => { if (!cues.length) return; cues = group(cues.flatM
 // ---------- editor ----------
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
 function renderEditor() {
-  const ed = $("editor");
+  const ed = $("editor"); recordUndo();
   if (!cues.length) { ed.innerHTML = `<div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div>`; return; }
   ed.innerHTML = cues.map((c, i) => {
     const s = c.words[0].s, e = cueEnd(i);
@@ -519,8 +520,8 @@ function renderEditor() {
     if (sel && sel.ci === i) {
       const w = c.words[sel.wi];
       we = `<div class="wedit">Λέξη <input type="text" data-k="w" value="${esc(w.w)}">
-        αρχή <input type="number" step="0.01" data-k="s" value="${w.s.toFixed(2)}">
-        τέλος <input type="number" step="0.01" data-k="e" value="${w.e.toFixed(2)}">
+        αρχή <input type="text" class="tm" inputmode="decimal" data-k="s" value="${fmt(w.s)}">
+        τέλος <input type="text" class="tm" inputmode="decimal" data-k="e" value="${fmt(w.e)}">
         <button class="sec" data-k="now">αρχή = τώρα</button>
         ${i > 0 ? `<button class="sec" data-mv="prev" title="Η λέξη (και όσες είναι πριν από αυτήν) πάει στον προηγούμενο υπότιτλο">⤒ στον προηγούμενο</button>` : ""}
         ${i < cues.length - 1 ? `<button class="sec" data-mv="next" title="Η λέξη (και όσες είναι μετά από αυτήν) πάει στον επόμενο υπότιτλο">⤓ στον επόμενο</button>` : ""}</div>`;
@@ -567,8 +568,7 @@ ed.addEventListener("click", e => {
   } else if (e.target.dataset.mv && sel) {
     moveWords(i, sel.wi, e.target.dataset.mv === "prev" ? i - 1 : i + 1);
   } else if (e.target.dataset.k === "now") {
-    const w = cues[i].words[sel.wi], d = w.e - w.s; w.s = +video.currentTime.toFixed(3); w.e = +(w.s + Math.max(0.1, d)).toFixed(3);
-    fixOrder(i); renderEditor(); draw();
+    setWordTime(sel.ci, sel.wi, "s", video.currentTime); renderEditor(); draw();
   } else if (!e.target.closest("button, .wedit")) {
     seekTo(cues[i].words[0].s);   // click anywhere on a subtitle (or its text) → jump there in the video
   }
@@ -580,9 +580,8 @@ ed.addEventListener("change", e => {
   const k = e.target.dataset.k; if (!k || !sel) return;
   const w = cues[i].words[sel.wi];
   if (k === "w") { const v = e.target.value.trim(); if (v) w.w = v.replace(/\s+/g, " "); }
-  if (k === "s") { const v = parseFloat(e.target.value); if (!isNaN(v)) { w.s = Math.max(0, v); if (w.e < w.s + 0.05) w.e = w.s + 0.05; } }
-  if (k === "e") { const v = parseFloat(e.target.value); if (!isNaN(v)) w.e = Math.max(w.s + 0.05, v); }
-  fixOrder(i); if (k === "w") fitCues(); renderEditor(); draw(); if (k !== "w") seekTo(w.s);
+  if (k === "s" || k === "e") setWordTime(sel.ci, sel.wi, k, parseTime(e.target.value));
+  if (k === "w") fitCues(); renderEditor(); draw(); if (k !== "w") seekTo(w.s);
 });
 ed.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
 // Move a word to the neighbouring subtitle. Words stay in order, so going up takes the word and
@@ -625,7 +624,45 @@ ed.addEventListener("dragend", () => {
   ed.querySelectorAll(".cue.target, .cue.over").forEach(c => c.classList.remove("target", "over"));
   ed.querySelectorAll(".chip.moving").forEach(c => c.classList.remove("moving"));
 });
-function fixOrder(i) { cues[i].words.sort((a, b) => a.s - b.s); cues.sort((a, b) => a.words[0].s - b.words[0].s); }
+// "1:05.20", "65.2" and "65,2" are all accepted; anything else is NaN.
+function parseTime(v) {
+  const m = String(v).trim().replace(",", ".").match(/^(?:(\d+):)?(\d+(?:\.\d*)?)$/);
+  return m ? (+(m[1] || 0)) * 60 + parseFloat(m[2]) : NaN;
+}
+// A word can only move between its neighbours, so one wrong time never reorders or stretches other subtitles.
+function setWordTime(ci, wi, k, v) {
+  const w = cues[ci].words[wi];
+  const prev = wi ? cues[ci].words[wi - 1] : cues[ci - 1]?.words.slice(-1)[0];
+  const next = cues[ci].words[wi + 1] || cues[ci + 1]?.words[0];
+  const end = next ? next.s : video.duration || Infinity;
+  const lo = k === "s" ? (prev ? prev.s + 0.05 : 0) : w.s + 0.05, hi = k === "s" ? end - 0.05 : end;
+  if (isNaN(v)) { Studio.toast("Γράψε τον χρόνο έτσι: 1:05.20"); return false; }
+  if (v < lo - 0.006 || v > hi + 0.006) {
+    Studio.toast(hi === Infinity ? `Δεν άλλαξε: ο χρόνος πρέπει να είναι μετά το ${fmt(lo)}` : `Δεν άλλαξε: ο χρόνος πρέπει να είναι από ${fmt(lo)} έως ${fmt(hi)}`);
+    return false;
+  }
+  v = +Math.min(hi, Math.max(lo, v)).toFixed(3);
+  if (k === "e") { w.e = v; return true; }
+  const d = Math.max(0.1, w.e - w.s); w.s = v;
+  if (w.e < v + 0.05) w.e = +Math.min(end, v + d).toFixed(3);
+  if (prev && prev.e > v) prev.e = v;
+  return true;
+}
+// ---------- undo: every change ends in renderEditor(), which records the previous state ----------
+let undoStack = [], lastSnap = "[]";
+function recordUndo() {
+  const now = JSON.stringify(cues);
+  if (now !== lastSnap && lastSnap !== "[]") { undoStack.push(lastSnap); if (undoStack.length > 100) undoStack.shift(); }
+  lastSnap = now; $("undo").disabled = !undoStack.length;
+}
+function undo() {
+  if (!undoStack.length) return;
+  lastSnap = undoStack.pop(); cues = JSON.parse(lastSnap); sel = null; renderEditor(); draw();
+}
+$("undo").onclick = undo;
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === "KeyZ" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+});
 document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => {
   const d = +b.dataset.shift; cues.forEach(c => c.words.forEach(w => { w.s = Math.max(0, +(w.s + d).toFixed(3)); w.e = Math.max(w.s + 0.05, +(w.e + d).toFixed(3)); }));
   renderEditor(); draw();
