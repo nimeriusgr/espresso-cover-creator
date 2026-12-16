@@ -13,9 +13,9 @@
     ["subs", "subs.html", "Υπότιτλοι", "Whisper · SRT · burn-in"],
     ["social", "social.html", "Social", "FB · IG · TikTok · YT · X"],
     ["voice", "voice.html", "Voiceover", "Magnific · μέσα στο Studio"],
-    ["chatgpt", "https://chatgpt.com/", "ChatGPT", "ανοίγει σε νέα καρτέλα ↗", true],   // OpenAI does not allow it inside other sites
+    ["chatgpt", "https://chatgpt.com/", "ChatGPT", "παράθυρο στο πλάι ↗", true],   // OpenAI does not allow it inside other sites
   ];
-  const item = ([id, href, label, sub, ext], n) => `<a class="nav${page === id ? " on" : ""}" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""} style="--n:${n}">
+  const item = ([id, href, label, sub, ext], n) => `<a class="nav${page === id ? " on" : ""}" href="${href}"${ext ? ' target="_blank" rel="noopener" data-side' : ""} style="--n:${n}">
       <i class="no">${String(n + 1).padStart(2, "0")}</i>${I[id]}<span class="lb"><b>${label}</b><small>${sub}</small></span>${page === id ? '<em class="air">ON AIR</em>' : ""}</a>`;
   const side = document.getElementById("side");
   if (side) {
@@ -28,6 +28,14 @@
     const clk = side.querySelector("#clk");
     const tickClock = () => { clk.textContent = new Date().toLocaleTimeString("el-GR", { hour12: false, timeZone: "Europe/Athens" }); };
     tickClock(); setInterval(tickClock, 1000);
+    // ChatGPT cannot be shown inside the Studio, so it opens as a narrow window docked to the right of the screen
+    // (the same window is reused on every click).
+    side.querySelectorAll("a[data-side]").forEach(a => a.onclick = e => {
+      e.preventDefault();
+      const w = Math.min(560, Math.round(screen.availWidth * 0.36)), left = (screen.availLeft || 0) + screen.availWidth - w;
+      const win = window.open(a.href, "espresso-" + a.textContent.trim().slice(0, 12).replace(/\W+/g, ""), `popup=yes,width=${w},height=${screen.availHeight},left=${left},top=${screen.availTop || 0}`);
+      if (win) win.focus(); else location.assign(a.href);
+    });
   }
 
   // ---- hand-off store (IndexedDB, same origin) ----
@@ -46,6 +54,10 @@
     // The Social page keeps one draft post (files, thumbnails, caption) until it is scheduled.
     async getDraft() { return (await get("draft").catch(() => null)) || { files: [], thumbs: {}, caption: "" }; },
     async saveDraft(d) { await put("draft", d).catch(() => {}); },
+    // A publish in progress (Social page): survives refresh and is resumed when the page opens again.
+    async getJob() { return (await get("job").catch(() => null)) || null; },
+    async saveJob(j) { await put("job", j).catch(() => {}); },
+    async clearJob() { await tx("readwrite", s => s.delete("job")).catch(() => {}); },
     // Add files and/or thumbnails to the draft and open the Social page. files: [{blob, name}], thumbs: {r916, r45} blobs
     async sendToSocial(files = [], caption = "", thumbs = null) {
       const d = await this.getDraft();

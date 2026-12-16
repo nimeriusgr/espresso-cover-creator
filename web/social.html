@@ -47,6 +47,9 @@
   .status.err { color:#ff8a8a; } .status.ok { color:#7ee2a0; }
   .res { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:13px; }
   .res .bad { color:#ff8a8a; }
+  button.cancel { width:100%; border-color:#6b2a2a; color:#ffb4b4; }
+  button.cancel.sure { background:#7a1d1d; color:#fff; border-color:#b33; }
+  .res a { color:inherit; }
   .empty-files { padding:26px; text-align:center; color:var(--mute-2); border:1px dashed var(--line-2); border-radius:14px; font-size:13px; }
   .up { display:flex; flex-direction:column; gap:8px; max-height:520px; overflow:auto; }
   .upi { display:grid; grid-template-columns: 34px 1fr auto; gap:10px; align-items:center; padding:9px 10px; border:1px solid var(--line-2); border-radius:12px; background:var(--bg); }
@@ -158,6 +161,7 @@ function showComposer() {
         <option value="scheduled">Προγραμματισμένο · βγαίνει αυτόματα στην ώρα του</option>
         <option value="draft">Προσχέδιο · δεν βγαίνει ακόμα</option></select></div>
       <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Δημοσίευσε τώρα</button>
+      <button class="sec cancel" id="cancel" hidden title="Σταματάει ό,τι δεν έχει βγει ακόμα και σβήνει τα posts και τα αρχεία του">✕ Ακύρωση</button>
       <div class="status" id="status"></div><div id="res"></div>
     </section>
     <section class="panel">
@@ -186,11 +190,16 @@ function showComposer() {
   $("yttitle").oninput = () => { ytAuto = !$("yttitle").value.trim() || $("yttitle").value === ytFromCaption(); ytCount(); };
   $("yttitle").onblur = () => { if (!$("yttitle").value.trim()) { ytAuto = true; fillYt(); } };
   $("plats").onchange = e => { if (e.target.dataset.p === "youtube") showYt(); };
-  $("send").onclick = save;
+  $("send").onclick = () => job ? runJob() : save();
+  $("cancel").onclick = () => {
+    const b = $("cancel");
+    if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Σίγουρα; Πάτα ξανά για ακύρωση"; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("sure"); b.textContent = "✕ Ακύρωση"; }, 4000); return; }
+    clearTimeout(b._t); b.classList.remove("sure"); b.textContent = "✕ Ακύρωση"; cancelJob();
+  };
   const btnLabel = () => {
     const now = $("pstatus").value === "now";
     $("when").style.display = now ? "none" : "";
-    $("send").lastChild.textContent = now ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
+    $("send").lastChild.textContent = job ? " Συνέχισε τη δημοσίευση" : now ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
   };
   $("pstatus").onchange = btnLabel; btnLabel();
   if (window._pendingCaption) { $("caption").value = window._pendingCaption; window._pendingCaption = ""; $("caption").oninput(); }
@@ -293,7 +302,7 @@ async function asJpeg(blob, name) {   // Instagram accepts only JPG
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
   return { blob: await new Promise(r => c.toBlob(r, "image/jpeg", 0.95)), name: name.replace(/\.[^.]+$/, "") + ".jpg", normalized: true };
 }
-async function upload(blob, name, dim) {
+async function upload(blob, name, dim, signal) {
   const isImg = blob.type.startsWith("image/");
   const j = isImg ? await asJpeg(blob, name) : { blob, name, normalized: false };
   const fd = new FormData();
@@ -301,71 +310,160 @@ async function upload(blob, name, dim) {
   fd.append("clientId", client.id);
   if (j.normalized) fd.append("origin", "normalized");
   if (dim.w) { fd.append("w", dim.w); fd.append("h", dim.h); }
-  return api("media", { method:"POST", body: fd });
+  return api("media", { method:"POST", body: fd, signal });
+}
+// ---------------- publishing job ----------------
+// The job (its own copy of files, text, channels, and how far it got) is kept in the browser, so after a refresh
+// the page continues where it stopped. Posts for "now" are stored as scheduled for this minute: if the page goes away,
+// the service publishes them by itself within 5 minutes, and a publish that has started finishes on the server anyway.
+let job = null, jobAbort = null;
+const RESULT = { published: "δημοσιεύτηκε ✓", processing: "ανεβαίνει, θα βγει σε λίγα λεπτά ✓", sent: "στάλθηκε ως πρόχειρο στο TikTok ✓", publishing: "δημοσιεύεται ✓" };
+const platName = id => PLATS.find(p => p.id === id)?.name || id;
+async function postNow(id) { try { return (await api("state")).posts.find(p => p.id === id) || null; } catch { return null; } }
+function jobUI(running) {
+  if (!$("send")) return;
+  $("send").disabled = running; $("cancel").hidden = !job;
+  $("send").lastChild.textContent = job && !running ? " Συνέχισε τη δημοσίευση" : $("pstatus").value === "now" ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
+}
+function paintJob() {
+  const lines = Object.entries(job?.posts || {}).filter(([, p]) => p.line).map(([, p]) => p.line);
+  $("res").innerHTML = lines.length ? `<ul class="res">${lines.join("")}</ul>` : "";
 }
 async function save() {
-  const btn = $("send"), msg = $("status"), res = $("res");
+  const msg = $("status");
   const chosen = [...document.querySelectorAll("[data-p]:checked")].map(c => ({ platform: c.dataset.p, format: document.querySelector(`[data-f="${c.dataset.p}"]`).value }));
   const now = $("pstatus").value === "now", pad = n => String(n).padStart(2, "0"), d0 = new Date();
   const date = now ? `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}` : $("date").value;
   const time = now ? `${pad(d0.getHours())}:${pad(d0.getMinutes())}` : $("time").value;
-  const status = now ? "draft" : $("pstatus").value, caption = $("caption").value.trim();
+  const caption = $("caption").value.trim();
   if (!chosen.length) { msg.className = "status err"; msg.textContent = "Διάλεξε τουλάχιστον ένα κανάλι."; return; }
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
   if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
-  btn.disabled = true; msg.className = "status"; res.innerHTML = "";
+  job = { mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(),
+    files: files.map(f => ({ blob: f.blob, name: f.name, type: f.type })), thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null },
+    up: {}, tup: {}, posts: {} };
+  await Studio.saveJob(job);
+  // the composer is free again; the job has its own copy (Ακύρωση brings it back)
+  files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; ytAuto = true; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
+  await Studio.saveDraft({ files: [], thumbs: {}, caption: "" });
+  runJob();
+}
+async function runJob() {
+  if (!job || jobAbort) return;
+  const msg = $("status"); msg.className = "status";
+  const ctl = jobAbort = new AbortController(), sig = ctl.signal;
+  const stop = () => { if (sig.aborted) throw Object.assign(new Error("Ακυρώθηκε"), { cancelled: true }); };
+  jobUI(true); paintJob();
   try {
     const media = [];
-    for (let i = 0; i < files.length; i++) {
-      const f = files[i];
-      if (!f.key) {
-        msg.textContent = `Ανεβαίνει ${i + 1} από ${files.length}: ${f.name}…`;
-        const dim = await measure(f), up = await upload(f.blob, f.name, dim);
-        Object.assign(f, { key: up.key, mtype: up.type, dim, upName: up.name });
+    for (let i = 0; i < job.files.length; i++) {
+      stop(); const f = job.files[i];
+      if (!job.up[i]) {
+        msg.textContent = `Ανεβαίνει ${i + 1} από ${job.files.length}: ${f.name}…`;
+        const url = URL.createObjectURL(f.blob), dim = await measure({ type: f.type || f.blob.type, url }); URL.revokeObjectURL(url);
+        const u = await upload(f.blob, f.name, dim, sig); stop();
+        job.up[i] = { key: u.key, type: u.type, name: u.name, w: dim.w, h: dim.h, dur: dim.dur }; await Studio.saveJob(job);
       }
-      media.push({ key: f.key, type: f.mtype, name: f.upName, w: f.dim.w, h: f.dim.h, dur: f.dim.dur });
+      const u = job.up[i]; media.push({ key: u.key, type: u.type, name: u.name, w: u.w, h: u.h, dur: u.dur });
     }
     if (media.some(m => m.type === "video")) {
       for (const [k, field] of [["r916", "cover"], ["r45", "cover45"]]) {
-        const t = thumbs[k]; if (!t) continue;
-        if (!t.key) { msg.textContent = "Ανεβαίνει το thumbnail…"; t.key = (await upload(t.blob, `thumb-${k}.jpg`, await new Promise(ok => { const im = new Image(); im.onload = () => ok({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => ok({}); im.src = t.url; }))).key; }
-        media.filter(m => m.type === "video").forEach(m => m[field] = t.key);
+        const t = job.thumbs[k]; if (!t) continue;
+        if (!job.tup[k]) {
+          stop(); msg.textContent = "Ανεβαίνει το thumbnail…";
+          const url = URL.createObjectURL(t), dim = await new Promise(ok => { const im = new Image(); im.onload = () => ok({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => ok({}); im.src = url; });
+          URL.revokeObjectURL(url);
+          job.tup[k] = (await upload(t, `thumb-${k}.jpg`, dim, sig)).key; stop(); await Studio.saveJob(job);
+        }
+        media.filter(m => m.type === "video").forEach(m => m[field] = job.tup[k]);
       }
     }
-    msg.textContent = "Αποθήκευση…";
-    const lines = []; let ok = 0;
-    for (const c of chosen) {
-      const name = PLATS.find(p => p.id === c.platform).name;
-      const topic = c.platform === "youtube" && $("yttitle").value.trim() ? $("yttitle").value.trim() : caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO";
-      const post = { clientId: client.id, date, time, platform: c.platform, format: c.format, caption, topic, media };
-      const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }) });
-      if (now) {
-        try {
-          msg.textContent = `Δημοσίευση στο ${name}…`;
-          const { id } = await send("draft");
-          const r = await api(`posts/${id}/publish`, { method:"POST" });
-          const st = r.post?.status; ok++;
-          lines.push(`<li${st === "failed" ? ' class="bad"' : ""}>${name}: ${st === "published" ? "δημοσιεύτηκε ✓" : st === "processing" ? "ανεβαίνει, θα βγει σε λίγα λεπτά ✓" : st === "sent" ? "στάλθηκε ως πρόχειρο στο TikTok ✓" : st === "failed" ? "απέτυχε. " + esc(r.post?.error || "") : esc(STATUS_NAMES[st] || st || "")}</li>`);
-        } catch (e) { if (e.status === 401) throw e; lines.push(`<li class="bad">${name}: ${esc(e.message)}</li>`); }
-        continue;
+    for (const c of job.chosen) {
+      stop();
+      const name = platName(c.platform), p = job.posts[c.platform] || (job.posts[c.platform] = {});
+      if (p.done) continue;
+      const topic = c.platform === "youtube" && job.ytTitle ? job.ytTitle : job.caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO";
+      const post = { clientId: client.id, date: job.date, time: job.time, platform: c.platform, format: c.format, caption: job.caption, topic, media };
+      const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }), signal: sig });
+      if (!p.id) {
+        msg.textContent = `Αποθήκευση για ${name}…`;
+        const st = job.mode === "now" ? "scheduled" : job.mode;
+        try { p.id = (await send(st)).id; p.status = st; }
+        catch (e) {
+          if (e.status === 401 || sig.aborted) throw e;
+          if (st !== "scheduled") throw e;
+          p.id = (await send("draft")).id; p.status = "draft"; p.done = true;
+          p.line = `<li class="bad">${name}: αποθηκεύτηκε ως προσχέδιο, όχι ${job.mode === "now" ? "δημοσιευμένο" : "προγραμματισμένο"}. ${esc(e.message)}</li>`;
+        }
+        await Studio.saveJob(job); paintJob(); stop();
+        if (p.done) continue;
       }
-      try { await send(status); ok++; lines.push(`<li>${name}: ${status === "scheduled" ? `προγραμματίστηκε για ${esc(date.split("-").reverse().join("/"))} ${esc(time)}` : "αποθηκεύτηκε ως προσχέδιο"} ✓</li>`); }
-      catch (e) {
-        if (status !== "scheduled") throw e;
-        await send("draft"); ok++;
-        lines.push(`<li class="bad">${name}: αποθηκεύτηκε ως προσχέδιο, όχι προγραμματισμένο. ${esc(e.message)}</li>`);
+      if (job.mode === "now") {
+        msg.textContent = `Δημοσίευση στο ${name}…`;
+        let r;
+        try { r = (await api(`posts/${p.id}/publish`, { method:"POST", signal: sig })).post; }
+        catch (e) {
+          if (sig.aborted || e.status === 401) throw e;
+          // 409 = already being published (e.g. by the service after a refresh). No answer / server error = we don't know:
+          // look at the post; if it hasn't started, keep the job so «Συνέχισε» (or the next page load) tries again.
+          const unsure = !e.status || e.status >= 500;
+          r = e.status === 409 || unsure ? await postNow(p.id) : null;
+          if (unsure && !["publishing", "processing", "published", "sent", "failed"].includes(r?.status)) throw e;
+          if (!r) { p.done = true; p.line = `<li class="bad">${name}: ${esc(e.message)}</li>`; await Studio.saveJob(job); paintJob(); continue; }
+        }
+        p.status = r.status; p.url = r.remoteUrl || null;
+        p.line = `<li${r.status === "failed" ? ' class="bad"' : ""}>${name}: ${RESULT[r.status] || (r.status === "failed" ? "απέτυχε. " + esc(r.error || "") : esc(STATUS_NAMES[r.status] || r.status))}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">άνοιγμα</a>` : ""}</li>`;
+      } else {
+        p.line = `<li>${name}: ${job.mode === "scheduled" ? `προγραμματίστηκε για ${esc(job.date.split("-").reverse().join("/"))} ${esc(job.time)}` : "αποθηκεύτηκε ως προσχέδιο"} ✓</li>`;
       }
+      p.done = true; await Studio.saveJob(job); paintJob();
     }
-    res.innerHTML = `<ul class="res">${lines.join("")}</ul>`;
+    const n = Object.values(job.posts).filter(p => p.done).length;
     msg.className = "status ok"; msg.textContent = "Έτοιμο.";
-    Studio.toast(`${ok} post αποθηκεύτηκαν ✓`);
-    files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; ytAuto = true; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
-    await Studio.saveDraft({ files: [], thumbs: {}, caption: "" });
-    state = await api("state"); drawUpcoming();
+    Studio.toast(`${n} post ${job.mode === "now" ? "στάλθηκαν" : "αποθηκεύτηκαν"} ✓`);
+    job = null; await Studio.clearJob();
+    state = await api("state").catch(() => state); drawUpcoming();
   } catch (e) {
-    if (e.status === 401) return showLogin("Η σύνδεση έληξε. Συνδέσου ξανά.");
-    msg.className = "status err"; msg.textContent = e.message;
-  } finally { btn.disabled = false; }
+    if (e.cancelled || sig.aborted) return;
+    if (e.status === 401) return showLogin("Η σύνδεση έληξε. Συνδέσου ξανά: η δημοσίευση συνεχίζει μετά.");
+    msg.className = "status err"; msg.textContent = `${e.message} · Πάτα «Συνέχισε τη δημοσίευση» για να ξαναδοκιμάσει από εκεί που σταμάτησε.`;
+  } finally {
+    if (jobAbort === ctl) jobAbort = null;
+    jobUI(false);
+  }
+}
+// Ακύρωση: stops the upload, deletes the posts that have not gone out yet and the files they used,
+// and brings the text and files back to the composer. Posts already out are listed with a link to remove them by hand.
+async function cancelJob() {
+  if (!job) return;
+  const j = job, msg = $("status");
+  jobAbort?.abort(); jobAbort = null;
+  msg.className = "status"; msg.textContent = "Ακύρωση…"; $("send").disabled = true;
+  const lines = []; let kept = false;
+  for (const c of j.chosen) {
+    const p = j.posts[c.platform], name = platName(c.platform);
+    if (!p?.id) { lines.push(`<li>${name}: σταμάτησε πριν σταλεί ✓</li>`); continue; }
+    const live = p.done && ["published", "processing", "sent", "publishing"].includes(p.status);
+    if (live) { kept = true; lines.push(`<li class="bad">${name}: είχε ήδη ${p.status === "sent" ? "σταλεί ως πρόχειρο στο TikTok" : "δημοσιευτεί"}. Σβήσ' το από την πλατφόρμα${p.url ? `: <a href="${esc(p.url)}" target="_blank" rel="noopener">άνοιγμα</a>` : "."}</li>`); continue; }
+    try { await api(`posts/${p.id}`, { method:"DELETE" }); lines.push(`<li>${name}: ακυρώθηκε ✓</li>`); }
+    catch (e) {
+      const now = await postNow(p.id); kept = true;
+      lines.push(`<li class="bad">${name}: δεν ακυρώθηκε, ${now ? `είναι «${esc(STATUS_NAMES[now.status] || now.status)}»` : esc(e.message)}. Έλεγξε την πλατφόρμα${now?.remoteUrl ? `: <a href="${esc(now.remoteUrl)}" target="_blank" rel="noopener">άνοιγμα</a>` : "."}</li>`);
+    }
+  }
+  // uploaded files: the service refuses to delete a file that a remaining post still uses
+  for (const key of [...Object.values(j.up).map(u => u.key), ...Object.values(j.tup)]) await api(`media/${key}`, { method:"DELETE" }).catch(() => {});
+  // back to the composer, ready to change and send again
+  files = [...j.files.map(f => ({ blob: f.blob, name: f.name, type: f.type || f.blob.type, url: URL.createObjectURL(f.blob) })), ...files];
+  for (const k of ["r916", "r45"]) if (j.thumbs[k] && !thumbs[k]) thumbs[k] = { blob: j.thumbs[k], url: URL.createObjectURL(j.thumbs[k]) };
+  if (!$("caption").value.trim()) { $("caption").value = j.caption; }
+  ytAuto = !j.ytTitle; $("caption").oninput(); if (j.ytTitle) { $("yttitle").value = j.ytTitle; ytCount(); }
+  drawFiles(); drawThumbs(); drawPlats(); saveDraft();
+  job = null; await Studio.clearJob();
+  $("res").innerHTML = `<ul class="res">${lines.join("")}</ul>`;
+  msg.className = kept ? "status err" : "status ok"; msg.textContent = kept ? "Ακυρώθηκε ό,τι δεν είχε βγει. Δες παρακάτω." : "Ακυρώθηκε. Το κείμενο και τα αρχεία είναι πάλι στη φόρμα.";
+  jobUI(false);
+  state = await api("state").catch(() => state); drawUpcoming();
 }
 
 // ---------------- start ----------------
@@ -379,6 +477,8 @@ async function boot() {
   $("who").innerHTML = `<span>${esc(me.user?.name || me.user?.email || "")}</span><button id="out">Αποσύνδεση</button>`;
   $("out").onclick = async () => { await api("logout", { method:"POST" }).catch(() => {}); showLogin(); };
   showComposer();
+  job = await Studio.getJob();
+  if (job) { $("status").textContent = "Συνεχίζει η δημοσίευση που είχε ξεκινήσει…"; runJob(); }
 }
 // The draft survives page changes: files/thumbnails sent from Covers and Υπότιτλοι are added to it.
 let draftNote = "";
