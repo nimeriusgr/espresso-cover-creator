@@ -50,6 +50,7 @@
   .cue .l1 { display:flex; gap:6px; align-items:center; }
   .cue .time { font-variant-numeric:tabular-nums; font-size:12px; color:var(--mute); cursor:pointer; white-space:nowrap; }
   .cue input.txt { flex:1; min-width:0; font-weight:600; }
+  .cue .tools { display:flex; gap:4px; }
   .cue .tools button { background:none; border:1px solid var(--line); color:var(--mute); border-radius:5px; padding:2px 7px; cursor:pointer; font-size:13px; }
   .cue .tools button:hover { color:var(--txt); border-color:#666; }
   .chips { display:flex; flex-wrap:wrap; gap:4px; }
@@ -67,6 +68,10 @@
   .empty { color:var(--mute); font-size:14px; padding:20px; border:1px dashed var(--line); border-radius:8px; text-align:center; }
   /* ESPRESSO STUDIO */
   #editorWrap { background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  main { grid-template-columns: 330px auto minmax(340px, 520px) !important; }
+  #editorWrap { width:100%; max-width:560px; }
+  @media (max-width: 1200px) { main { grid-template-columns: 330px 1fr !important; } }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr !important; } }
   #editorWrap .top { gap:6px; }
   .cue { background:var(--bg); border-radius:12px; padding:10px; }
   .chip { border-radius:7px; padding:3px 7px; background:var(--panel-2); }
@@ -520,9 +525,9 @@ function renderEditor() {
     }
     return `<div class="cue" data-i="${i}">
       <div class="l1"><span class="time" title="Πήγαινε εδώ">${fmt(s)} → ${fmt(e)}</span>
-        <input class="txt" type="text" value="${esc(c.words.map(w => w.w).join(" "))}" spellcheck="true" lang="el">
-        <span class="tools"><button data-a="split" title="Κόψε στο σημείο του κέρσορα">✂</button><button data-a="mergeUp" title="Ένωσε με τον προηγούμενο">⤒</button><button data-a="merge" title="Ένωσε με τον επόμενο">⤓</button><button data-a="add" title="Νέος υπότιτλος από κάτω">＋</button><button data-a="del" title="Διαγραφή">✕</button></span></div>
-      <div class="chips">${chips}</div>${we}</div>`;
+        <input class="txt" type="text" value="${esc(c.words.map(w => w.w).join(" "))}" spellcheck="true" lang="el"></div>
+      <div class="chips">${chips}</div>
+      <div class="tools"><button data-a="split" title="Κόψε στο σημείο του κέρσορα">✂</button><button data-a="mergeUp" title="Ένωσε με τον προηγούμενο">⤒</button><button data-a="merge" title="Ένωσε με τον επόμενο">⤓</button><button data-a="add" title="Νέος υπότιτλος από κάτω">＋</button><button data-a="del" title="Διαγραφή">✕</button></div>${we}</div>`;
   }).join("");
   lastActive = -2;
 }
@@ -560,6 +565,8 @@ ed.addEventListener("click", e => {
   } else if (e.target.dataset.k === "now") {
     const w = cues[i].words[sel.wi], d = w.e - w.s; w.s = +video.currentTime.toFixed(3); w.e = +(w.s + Math.max(0.1, d)).toFixed(3);
     fixOrder(i); renderEditor(); draw();
+  } else if (!e.target.closest("button, .wedit")) {
+    seekTo(cues[i].words[0].s);   // click anywhere on a subtitle (or its text) → jump there in the video
   }
 });
 ed.addEventListener("change", e => {
