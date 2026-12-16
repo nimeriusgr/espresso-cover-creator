@@ -138,8 +138,7 @@ function showComposer() {
   </div>
   <div class="col">
     <section class="panel">
-      <label class="h">Κανάλια</label>
-      ${state.clients.length > 1 ? `<div class="fld"><select id="client">${state.clients.map(c => `<option value="${esc(c.id)}"${c === client ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>` : ""}
+      <label class="h">Κανάλια · Espresso</label>
       <div class="plats" id="plats"></div>
       <div class="row" id="when">
         <div class="fld"><label class="h" for="date">Ημερομηνία</label><input type="date" id="date"></div>
@@ -175,7 +174,6 @@ function showComposer() {
   }
   $("tfile").onchange = e => { if (e.target.files[0] && tslot) setThumb(tslot, e.target.files[0]); e.target.value = ""; };
   let capT; $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; clearTimeout(capT); capT = setTimeout(saveDraft, 400); };
-  if ($("client")) $("client").onchange = () => { client = state.clients.find(c => c.id === $("client").value); drawPlats(); drawUpcoming(); };
   $("send").onclick = save;
   const btnLabel = () => {
     const now = $("pstatus").value === "now";
@@ -352,7 +350,7 @@ async function boot() {
   try { me = await api("me"); } catch { me = { loggedIn:false }; }
   if (!me.loggedIn) return showLogin();
   try { state = await api("state"); } catch (e) { return showLogin(e.message); }
-  client = state.clients.find(c => /espresso/i.test(c.name)) || state.clients[0];
+  client = state.clients.find(c => /espresso/i.test(c.name));   // the Studio posts only for Espresso
   if (!client) { $("main").innerHTML = '<div class="panel login" style="grid-column:1/-1">Δεν υπάρχει λογαριασμός social για το Espresso ακόμα.</div>'; return; }
   $("who").innerHTML = `<span>${esc(me.user?.name || me.user?.email || "")}</span><button id="out">Αποσύνδεση</button>`;
   $("out").onclick = async () => { await api("logout", { method:"POST" }).catch(() => {}); showLogin(); };

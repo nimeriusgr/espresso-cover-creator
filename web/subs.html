@@ -121,7 +121,8 @@
   <section id="editorWrap">
     <div class="top">
       <label class="h" style="margin-right:auto">Editor</label>
-      <button class="sec" id="undo" disabled title="Αναίρεση τελευταίας αλλαγής (Ctrl+Z)">↶ Αναίρεση</button>
+      <button class="sec" id="undo" disabled title="Αναίρεση (Ctrl+Z)">↶ Αναίρεση</button>
+      <button class="sec" id="redo" disabled title="Επανάληψη (Ctrl+Shift+Z)">↷ Επανάληψη</button>
       <button class="sec" id="spellBtn" disabled title="Ξανατρέχει τον έλεγχο ορθογραφίας σε όλο το κείμενο">✓ Ορθογραφία AI</button>
       <span class="hint">Όλοι οι χρόνοι</span>
       <button class="sec" data-shift="-0.1">−0,1″</button><button class="sec" data-shift="0.1">+0,1″</button>
@@ -181,7 +182,7 @@ async function pick(f) {
   cv.width = video.videoWidth; cv.height = video.videoHeight;
   setY(defaultY(), false);
   $("info").innerHTML = `<b>${esc(f.name)}</b><br>${video.videoWidth}×${video.videoHeight} · ${fmtShort(video.duration)}`;
-  cues = []; sel = null; undoStack = []; lastSnap = "[]"; renderEditor();
+  cues = []; sel = null; undoStack = []; redoStack = []; lastSnap = "[]"; renderEditor();
   $("go").disabled = false; $("play").disabled = false; $("seek").disabled = false;
   $("render").disabled = true; $("srt").disabled = true; $("spellBtn").disabled = true;
   $("result").style.display = "none"; $("out").hidden = true; cv.hidden = false; $("player").style.display = "";
@@ -648,20 +649,28 @@ function setWordTime(ci, wi, k, v) {
   if (prev && prev.e > v) prev.e = v;
   return true;
 }
-// ---------- undo: every change ends in renderEditor(), which records the previous state ----------
-let undoStack = [], lastSnap = "[]";
+// ---------- undo / redo: every change ends in renderEditor(), which records the previous state ----------
+let undoStack = [], redoStack = [], lastSnap = "[]", restoring = false;
 function recordUndo() {
   const now = JSON.stringify(cues);
-  if (now !== lastSnap && lastSnap !== "[]") { undoStack.push(lastSnap); if (undoStack.length > 100) undoStack.shift(); }
-  lastSnap = now; $("undo").disabled = !undoStack.length;
+  if (now !== lastSnap && lastSnap !== "[]" && !restoring) {
+    undoStack.push(lastSnap); if (undoStack.length > 100) undoStack.shift();
+    redoStack = [];                       // a new change ends the redo history
+  }
+  lastSnap = now; $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
 }
-function undo() {
-  if (!undoStack.length) return;
-  lastSnap = undoStack.pop(); cues = JSON.parse(lastSnap); sel = null; renderEditor(); draw();
+function restore(from, to) {
+  if (!from.length) return;
+  to.push(lastSnap); lastSnap = from.pop();
+  cues = JSON.parse(lastSnap); sel = null;
+  restoring = true; renderEditor(); restoring = false; draw();
 }
-$("undo").onclick = undo;
+const undo = () => restore(undoStack, redoStack), redo = () => restore(redoStack, undoStack);
+$("undo").onclick = undo; $("redo").onclick = redo;
 document.addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === "KeyZ" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+  if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.code === "KeyZ" && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if ((e.code === "KeyZ" && e.shiftKey) || e.code === "KeyY") { e.preventDefault(); redo(); }
 });
 document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => {
   const d = +b.dataset.shift; cues.forEach(c => c.words.forEach(w => { w.s = Math.max(0, +(w.s + d).toFixed(3)); w.e = Math.max(w.s + 0.05, +(w.e + d).toFixed(3)); }));
