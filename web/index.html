@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ESPRESSO COVER CREATOR</title>
+<title>Covers · ESPRESSO STUDIO</title>
 <link rel="icon" href="e-box.png">
 <style>
   @font-face { font-family: "Averta"; src: url("averta-extrabold.otf") format("opentype"); font-weight: 800; }
@@ -44,10 +44,29 @@
   .ctrl { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--mute); }
   .ctrl .fv { min-width:78px; color:var(--txt); font-variant-numeric:tabular-nums; }
   button.mini { padding:4px 8px; font-size:12px; }
+  /* ESPRESSO STUDIO layout */
+  main { grid-template-columns: 360px 1fr; gap:22px; }
+  .previews { display:grid; grid-template-columns: repeat(2, max-content); gap:20px; justify-content:start; }
+  @media (max-width: 1250px) { .previews { grid-template-columns: 1fr; } }
+  .card { background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line); border-radius:16px; padding:16px; gap:12px; }
+  .card h2 { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+  .card canvas { max-width:none; height:min(66vh, 640px, calc((100vw - 780px) / 1.32)); min-height:420px; box-shadow:0 20px 50px -25px rgba(0,0,0,.9); }
+  @media (max-width: 1250px) { .card canvas { height:min(70vh, 640px); max-width:100%; } }
+  .ctrl { font-size:12.5px; }
+  .card { width:min-content; }
+  .card canvas { align-self:center; }
+  .ctrl input[type=range] { flex:1; min-width:40px; width:auto; }
+  .ctrl .fv { min-width:0; white-space:nowrap; }
+  .lines button { border-radius:9px; padding:8px 12px; font:700 12.5px var(--font); letter-spacing:.01em; border:1px solid rgba(255,255,255,.08); transition:transform .08s, filter .15s; }
+  .lines button:hover { filter:brightness(1.1); }
+  .lines button.black { color:#000; }
 </style>
+<link rel="stylesheet" href="studio.css">
 </head>
-<body>
-<header><img src="e-box.png" alt=""><h1>ESPRESSO COVER CREATOR</h1><nav><a href="./" class="on">Covers</a><a href="outro.html">Βίντεο</a><a href="subs.html">Υπότιτλοι</a></nav></header>
+<body data-page="covers">
+<div class="app"><aside class="side" id="side"></aside>
+<div class="content">
+<div class="topbar"><div><h1>Covers</h1><p>Εξώφυλλα για Instagram και TikTok, στο στυλ του Espresso.</p></div></div>
 <main>
   <section class="panel">
     <div>
@@ -79,6 +98,7 @@
     </div>
 
     <button class="main" id="dlBoth" disabled>Κατέβασε και τα 2</button>
+    <button class="sec social" id="toSocial" disabled><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg> Στείλε στο Social</button>
     <p class="hint">Στα previews: σύρε τη φωτογραφία για να τη μετακινήσεις, ροδέλα ή slider για zoom.</p>
   </section>
 
@@ -99,7 +119,9 @@
     </div>
   </section>
 </main>
+</div></div>
 
+<script src="studio.js"></script>
 <script>
 const RED = "#ED1C24";
 const $ = id => document.getElementById(id);
@@ -255,7 +277,7 @@ function renderTT() {
 function renderAll() {
   renderLineButtons(); renderIG(); renderTT();
   const ok = !!state.img;
-  $("dlIG").disabled = $("dlTT").disabled = $("dlBoth").disabled = !ok;
+  $("dlIG").disabled = $("dlTT").disabled = $("dlBoth").disabled = $("toSocial").disabled = !ok;
 }
 
 // ---------- input: image / video ----------
@@ -336,6 +358,11 @@ function download(canvas, name) {
 }
 $("dlIG").onclick = () => download($("cIG"), "THUMBNAIL INSTAGRAM.png");
 $("dlTT").onclick = () => download($("cTT"), "THUMBNAIL TIKTOK.png");
+$("toSocial").onclick = async () => {
+  const blob = c => new Promise(r => c.toBlob(r, "image/jpeg", 0.95));   // Instagram accepts only JPG
+  const caption = $("title").value.split("\n").map(l => l.trim()).filter(Boolean).join(" ");
+  await Studio.sendToSocial([{ blob: await blob($("cIG")), name: "COVER INSTAGRAM.jpg" }, { blob: await blob($("cTT")), name: "COVER TIKTOK.jpg" }], caption);
+};
 $("dlBoth").onclick = () => { download($("cIG"), "THUMBNAIL INSTAGRAM.png"); setTimeout(() => download($("cTT"), "THUMBNAIL TIKTOK.png"), 400); };
 
 $("title").addEventListener("input", () => { state.black = null; renderAll(); });

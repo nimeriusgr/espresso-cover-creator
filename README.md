@@ -1,4 +1,4 @@
-# Espresso Cover Creator
+# ESPRESSO STUDIO (πρώην Espresso Cover Creator)
 
 Εργαλείο για το EspressoTV:
 

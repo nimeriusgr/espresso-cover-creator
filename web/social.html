@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social · ESPRESSO STUDIO</title>
+<link rel="icon" href="e-box.png">
+<style>
+  main { display:grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap:20px; align-items:start; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .panel { display:flex; flex-direction:column; }
+  .files { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+  .file { position:relative; background:var(--bg); border:1px solid var(--line); border-radius:14px; overflow:hidden; aspect-ratio: 9 / 13; display:flex; align-items:center; justify-content:center; }
+  .file img, .file video { width:100%; height:100%; object-fit:contain; border-radius:0 !important; background:#000; }
+  .file .meta { position:absolute; left:0; right:0; bottom:0; padding:8px 10px; font-size:11.5px; background:linear-gradient(transparent, rgba(0,0,0,.85)); color:#ddd; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .file .x { position:absolute; top:8px; right:8px; width:26px; height:26px; border-radius:99px; border:0; background:rgba(0,0,0,.65); color:#fff; cursor:pointer; font-size:15px; line-height:26px; }
+  .file .x:hover { background:var(--red); }
+  textarea#caption { min-height:150px; width:100%; resize:vertical; }
+  .count { font-size:12px; color:var(--mute-2); text-align:right; margin-top:-8px; font-variant-numeric:tabular-nums; }
+  .plats { display:flex; gap:8px; flex-wrap:wrap; }
+  .plat { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:99px; background:var(--panel-3); border:1px solid var(--line); font-size:12.5px; font-weight:600; color:var(--mute); }
+  .plat i { width:8px; height:8px; border-radius:99px; display:inline-block; }
+  .steps { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:14px; counter-reset:s; }
+  .steps li { display:grid; grid-template-columns: 28px 1fr; gap:12px; color:var(--mute); font-size:13.5px; }
+  .steps li::before { counter-increment:s; content:counter(s); width:28px; height:28px; border-radius:99px; background:var(--red-soft); color:var(--red-2); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .steps b { color:var(--txt); font-weight:600; }
+  .hero { display:flex; flex-direction:column; gap:14px; }
+  .hero .logo { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg, #6A1FF0, #A673FF); display:flex; align-items:center; justify-content:center; font:800 20px/1 "AvertaUI", sans-serif; color:#fff; box-shadow:0 10px 26px -12px #6A1FF0; }
+  .hero h2 { margin:0; font-size:17px; }
+  .hero p { margin:0; color:var(--mute); font-size:13.5px; }
+  .status { font-size:13px; color:var(--mute); min-height:20px; }
+  .status.err { color:#ff8a8a; } .status.ok { color:#7ee2a0; }
+  .empty-files { padding:30px; text-align:center; color:var(--mute-2); border:1px dashed var(--line-2); border-radius:14px; font-size:13px; }
+</style>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body data-page="social">
+<div class="app"><aside class="side" id="side"></aside>
+<div class="content">
+<div class="topbar"><div><h1>Social</h1><p>Στείλε covers και βίντεο στο Socialista για δημοσίευση και προγραμματισμό σε όλα τα κανάλια.</p></div>
+  <div class="actions"><a class="btn-sec" id="openCal" target="socialista" rel="opener">Ημερολόγιο Socialista ↗</a></div></div>
+<main>
+  <section class="panel">
+    <label class="h">Αρχεία</label>
+    <div class="files" id="files"></div>
+    <div class="drop" id="drop"><b>Σύρε εδώ</b> φωτογραφίες ή βίντεο<br>ή πάτα για επιλογή</div>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple>
+    <label class="h" for="caption">Κείμενο post</label>
+    <textarea id="caption" placeholder="Γράψε το κείμενο του post… (μπορείς να το αλλάξεις και στο Socialista)"></textarea>
+    <div class="count" id="count">0 χαρακτήρες</div>
+    <button class="main social" id="send" disabled><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Στείλε στο Socialista</button>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="panel hero">
+    <div class="logo">S</div>
+    <div><h2>Δημοσίευση μέσω Socialista</h2><p>Το Socialista ποστάρει μόνο του την ώρα που ορίζεις, ακόμα κι αν ο υπολογιστής είναι κλειστός.</p></div>
+    <div class="plats">
+      <span class="plat"><i style="background:#E1306C"></i>Instagram</span>
+      <span class="plat"><i style="background:#1877F2"></i>Facebook</span>
+      <span class="plat"><i style="background:#25F4EE"></i>TikTok</span>
+      <span class="plat"><i style="background:#FF0033"></i>YouTube</span>
+      <span class="plat"><i style="background:#e7e7e7"></i>X</span>
+    </div>
+    <ol class="steps">
+      <li><span><b>Φτιάξε</b> cover ή βίντεο με υπότιτλους και πάτα «Στείλε στο Social». Ή σύρε αρχεία εδώ.</span></li>
+      <li><span><b>Στείλε στο Socialista</b>. Ανοίγει νέα καρτέλα με τα αρχεία και το κείμενο.</span></li>
+      <li><span><b>Διάλεξε κανάλια και ώρα</b> και αποθήκευσε. Το post μπαίνει στο ημερολόγιο.</span></li>
+    </ol>
+    <p class="hint">Χρειάζεται να είσαι συνδεδεμένος στο Socialista. Αν δεν είσαι, συνδέσου στην καρτέλα που ανοίγει και τα αρχεία περνάνε μόλις μπεις.</p>
+  </section>
+</main>
+</div></div>
+
+<script src="studio.js"></script>
+<script>
+const SOCIALISTA = "https://socialista.nimeriusgr.workers.dev";
+const $ = id => document.getElementById(id);
+const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"];
+let files = [];          // [{blob, name, url}]
+$("openCal").href = SOCIALISTA + "/";
+
+function render() {
+  const box = $("files");
+  box.innerHTML = files.length ? "" : '<div class="empty-files" style="grid-column:1/-1">Δεν έχεις προσθέσει αρχεία ακόμα.</div>';
+  files.forEach((f, i) => {
+    const d = document.createElement("div"); d.className = "file";
+    const isV = f.blob.type.startsWith("video/");
+    d.innerHTML = `${isV ? `<video src="${f.url}" muted playsinline preload="metadata"></video>` : `<img src="${f.url}" alt="">`}
+      <div class="meta">${f.name.replace(/</g, "&lt;")} · ${(f.blob.size / 1048576).toFixed(1)} MB</div><button class="x" title="Αφαίρεση">×</button>`;
+    if (isV) d.querySelector("video").onmouseenter = e => e.target.play(), d.querySelector("video").onmouseleave = e => e.target.pause();
+    d.querySelector(".x").onclick = () => { URL.revokeObjectURL(f.url); files.splice(i, 1); render(); };
+    box.appendChild(d);
+  });
+  $("send").disabled = !files.length;
+}
+function add(list) {
+  for (const f of list) {
+    if (!OK_TYPES.includes(f.type)) { Studio.toast(`Το «${f.name}» δεν υποστηρίζεται (JPG, PNG, WebP, MP4, MOV).`); continue; }
+    if (f.size > 100 * 1048576) { Studio.toast(`Το «${f.name}» ξεπερνά τα 100 MB.`); continue; }
+    files.push({ blob: f, name: f.name, url: URL.createObjectURL(f) });
+  }
+  render();
+}
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => { add(e.target.files); e.target.value = ""; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
+$("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · πάνω από 280, το X θα θέλει μικρότερο" : ""}`; };
+
+// ---- hand-off to Socialista: open its import page and pass the files with postMessage ----
+let win = null, sent = false;
+function payload() {
+  return { type: "espresso-import", caption: $("caption").value.trim(),
+           files: files.map(f => ({ name: f.name, type: f.blob.type, blob: f.blob })) };
+}
+window.addEventListener("message", e => {
+  if (e.origin !== SOCIALISTA || !e.data || typeof e.data !== "object") return;
+  const st = $("status");
+  if (e.data.type === "socialista-import-ready" && win && e.source === win) {
+    win.postMessage(payload(), SOCIALISTA); sent = true;
+    st.className = "status"; st.textContent = "Τα αρχεία στάλθηκαν. Διάλεξε κανάλια και ώρα στην καρτέλα του Socialista.";
+  } else if (e.data.type === "socialista-import-login") {
+    st.className = "status"; st.textContent = "Συνδέσου στο Socialista στην καρτέλα που άνοιξε. Τα αρχεία περνάνε μόλις μπεις.";
+  } else if (e.data.type === "socialista-import-done") {
+    st.className = "status ok"; st.textContent = `Έτοιμο: ${e.data.count || 1} post μπήκαν στο Socialista.`;
+    Studio.toast("Αποθηκεύτηκε στο Socialista ✓");
+  }
+});
+$("send").onclick = () => {
+  sent = false;
+  win = window.open(SOCIALISTA + "/import", "socialista-import");
+  const st = $("status");
+  if (!win) { st.className = "status err"; st.textContent = "Ο browser μπλόκαρε το νέο παράθυρο. Επέτρεψε τα pop-up για αυτό το site."; return; }
+  st.className = "status"; st.textContent = "Ανοίγει το Socialista…";
+};
+
+(async () => {
+  const p = await Studio.takePending().catch(() => null);
+  if (p) { add(p.files.map(f => new File([f.blob], f.name, { type: f.blob.type }))); if (p.caption) { $("caption").value = p.caption; $("caption").oninput(); } Studio.toast("Τα αρχεία ήρθαν από το Studio"); }
+  else render();
+})();
+</script>
+</body>
+</html>
