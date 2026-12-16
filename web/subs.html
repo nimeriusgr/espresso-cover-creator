@@ -61,6 +61,10 @@
   .chip.fixed { border-color:#d4a300; background:#3a2f00; }
   .chip.fixed.on { background:var(--red); }
   .chip.est { border-style:dashed; border-color:#5b8cff; }
+  .chip[draggable] { cursor:grab; user-select:none; }
+  .chip.moving { opacity:.35; }
+  #editor.dragging .cue.target { outline:2px dashed rgba(237,28,36,.55); outline-offset:-2px; }
+  #editor.dragging .cue.over { outline:2px solid var(--red); background:rgba(237,28,36,.12); }
   .wedit { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--mute); background:#161616; border-radius:6px; padding:6px; }
   .wedit input[type=number] { width:86px; padding:3px 6px; font-size:13px; }
   .wedit input[type=text] { width:150px; padding:3px 6px; font-size:13px; }
@@ -510,14 +514,16 @@ function renderEditor() {
   if (!cues.length) { ed.innerHTML = `<div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div>`; return; }
   ed.innerHTML = cues.map((c, i) => {
     const s = c.words[0].s, e = cueEnd(i);
-    const chips = c.words.map((w, j) => `<span class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}${w.orig ? " fixed" : ""}${w.est ? " est" : ""}" data-i="${i}" data-j="${j}"${w.orig ? ` title="Το AI το διόρθωσε. Ήταν: ${esc(w.orig)}"` : w.est ? ` title="Δεν ακούστηκε καθαρά: ο χρόνος είναι κατ' εκτίμηση"` : ""}>${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
+    const chips = c.words.map((w, j) => `<span draggable="true" class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}${w.orig ? " fixed" : ""}${w.est ? " est" : ""}" data-i="${i}" data-j="${j}"${w.orig ? ` title="Το AI το διόρθωσε. Ήταν: ${esc(w.orig)}"` : w.est ? ` title="Δεν ακούστηκε καθαρά: ο χρόνος είναι κατ' εκτίμηση"` : ""}>${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
     let we = "";
     if (sel && sel.ci === i) {
       const w = c.words[sel.wi];
       we = `<div class="wedit">Λέξη <input type="text" data-k="w" value="${esc(w.w)}">
         αρχή <input type="number" step="0.01" data-k="s" value="${w.s.toFixed(2)}">
         τέλος <input type="number" step="0.01" data-k="e" value="${w.e.toFixed(2)}">
-        <button class="sec" data-k="now">αρχή = τώρα</button></div>`;
+        <button class="sec" data-k="now">αρχή = τώρα</button>
+        ${i > 0 ? `<button class="sec" data-mv="prev" title="Η λέξη (και όσες είναι πριν από αυτήν) πάει στον προηγούμενο υπότιτλο">⤒ στον προηγούμενο</button>` : ""}
+        ${i < cues.length - 1 ? `<button class="sec" data-mv="next" title="Η λέξη (και όσες είναι μετά από αυτήν) πάει στον επόμενο υπότιτλο">⤓ στον επόμενο</button>` : ""}</div>`;
     }
     return `<div class="cue" data-i="${i}">
       <div class="l1"><span class="time" title="Πήγαινε εδώ">${fmt(s)} → ${fmt(e)}</span>
@@ -558,6 +564,8 @@ ed.addEventListener("click", e => {
     const last = cues[i].words[cues[i].words.length - 1], next = cues[i + 1];
     const s = last.e + 0.05, e2 = next ? Math.max(s + 0.3, next.words[0].s - 0.05) : s + 1;
     cues.splice(i + 1, 0, { words: [{ w: "…", s: +s.toFixed(3), e: +e2.toFixed(3) }] }); sel = { ci: i + 1, wi: 0 }; renderEditor(); draw();
+  } else if (e.target.dataset.mv && sel) {
+    moveWords(i, sel.wi, e.target.dataset.mv === "prev" ? i - 1 : i + 1);
   } else if (e.target.dataset.k === "now") {
     const w = cues[i].words[sel.wi], d = w.e - w.s; w.s = +video.currentTime.toFixed(3); w.e = +(w.s + Math.max(0.1, d)).toFixed(3);
     fixOrder(i); renderEditor(); draw();
@@ -577,6 +585,46 @@ ed.addEventListener("change", e => {
   fixOrder(i); if (k === "w") fitCues(); renderEditor(); draw(); if (k !== "w") seekTo(w.s);
 });
 ed.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
+// Move a word to the neighbouring subtitle. Words stay in order, so going up takes the word and
+// all words before it in its subtitle; going down takes the word and all words after it.
+function moveWords(i, j, to) {
+  const ws = cues[i].words;
+  if (to === i - 1) { cues[to].words.push(...ws.splice(0, j + 1)); }
+  else if (to === i + 1) { cues[to].words.unshift(...ws.splice(j)); }
+  else return;
+  if (!ws.length) cues.splice(i, 1);
+  const n = cues.length; sel = null; fitCues();
+  if (cues.length > n) Studio.toast("Δεν χωράει σε μία γραμμή: έγινε δύο υπότιτλοι");
+  renderEditor(); draw();
+}
+let drag = null;   // {i, j}
+const movable = (from, j, to) => to === from.i - 1 ? cues[from.i].words.slice(0, j + 1) : to === from.i + 1 ? cues[from.i].words.slice(j) : null;
+ed.addEventListener("dragstart", e => {
+  const chip = e.target.closest?.(".chip"); if (!chip) return;
+  drag = { i: +chip.dataset.i, j: +chip.dataset.j };
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", chip.textContent);
+  ed.classList.add("dragging");
+  ed.querySelectorAll(`.cue[data-i="${drag.i - 1}"], .cue[data-i="${drag.i + 1}"]`).forEach(c => c.classList.add("target"));
+});
+ed.addEventListener("dragover", e => {
+  if (!drag) return;
+  const cue = e.target.closest(".cue"); const to = cue ? +cue.dataset.i : -1;
+  ed.querySelectorAll(".cue.over").forEach(c => c !== cue && c.classList.remove("over"));
+  ed.querySelectorAll(".chip.moving").forEach(c => c.classList.remove("moving"));
+  if (!cue || !movable(drag, drag.j, to)) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "move"; cue.classList.add("over");
+  const from = ed.querySelectorAll(`.chip[data-i="${drag.i}"]`);
+  from.forEach((c, k) => { if (to < drag.i ? k <= drag.j : k >= drag.j) c.classList.add("moving"); });
+});
+ed.addEventListener("drop", e => {
+  if (!drag) return; const cue = e.target.closest(".cue"); if (!cue) return;
+  e.preventDefault(); const d = drag; drag = null; moveWords(d.i, d.j, +cue.dataset.i);
+});
+ed.addEventListener("dragend", () => {
+  drag = null; ed.classList.remove("dragging");
+  ed.querySelectorAll(".cue.target, .cue.over").forEach(c => c.classList.remove("target", "over"));
+  ed.querySelectorAll(".chip.moving").forEach(c => c.classList.remove("moving"));
+});
 function fixOrder(i) { cues[i].words.sort((a, b) => a.s - b.s); cues.sort((a, b) => a.words[0].s - b.words[0].s); }
 document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => {
   const d = +b.dataset.shift; cues.forEach(c => c.words.forEach(w => { w.s = Math.max(0, +(w.s + d).toFixed(3)); w.e = Math.max(w.s + 0.05, +(w.e + d).toFixed(3)); }));
