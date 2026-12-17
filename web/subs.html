@@ -80,6 +80,9 @@
   .gap .gbar i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; background:repeating-linear-gradient(45deg,#ED1C24 0 4px,#9e151b 4px 8px); }
   .gap .gbar b { position:absolute; top:50%; width:10px; height:16px; margin:-8px 0 0 -5px; border-radius:4px; background:#e9e9e9; box-shadow:0 1px 4px #000b; }
   .gap.zero .gl { opacity:.6; }
+  .gap .gadd { margin-left:auto; background:none; border:1px dashed #555; color:var(--mute); border-radius:6px; padding:0 8px; font:inherit; cursor:pointer; line-height:18px; }
+  .gap .gadd:hover { border-color:#ED1C24; color:#fff; }
+  .gap.first { padding:6px 8px; } .gap.first .gadd { margin-left:0; padding:3px 10px; border-style:solid; border-color:#ED1C24; color:#fff; }
   .tlw[hidden] { display:none; }
   .tl { position:relative; overflow-x:auto; overflow-y:hidden; height:84px; background:#0d0d0d; border:1px solid var(--line); border-radius:10px; cursor:pointer; scrollbar-width:thin; }
   .tl-in { position:relative; height:100%; }
@@ -560,7 +563,8 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"
 function renderEditor() {
   const ed = $("editor"); recordUndo();
   if (!cues.length) { ed.innerHTML = `<div class="empty">Ανέβασε βίντεο και πάτα «Βγάλε υπότιτλους». Εδώ θα εμφανιστούν όλες οι φράσεις για διόρθωση.</div>`; return; }
-  ed.innerHTML = cues.map((c, i) => {
+  const s0 = cues[0].words[0].s;
+  ed.innerHTML = (s0 >= 0.3 ? `<div class="gap first"><button class="gadd" data-add="first" title="Νέος υπότιτλος στο κενό πριν από τον πρώτο">＋ Υπότιτλος στην αρχή</button><span class="gl">κενό 0:00 → ${fmt(s0)} (${s0.toFixed(2).replace(".", ",")}″)</span></div>` : "") + cues.map((c, i) => {
     const s = c.words[0].s, e = cueEnd(i);
     const chips = c.words.map((w, j) => `<span draggable="true" class="chip${sel && sel.ci === i && sel.wi === j ? " sel" : ""}${w.orig ? " fixed" : ""}${w.est ? " est" : ""}" data-i="${i}" data-j="${j}"${w.orig ? ` title="Το AI το διόρθωσε. Ήταν: ${esc(w.orig)}"` : w.est ? ` title="Δεν ακούστηκε καθαρά: ο χρόνος είναι κατ' εκτίμηση"` : ""}>${esc(w.w)}<small>${w.s.toFixed(2)}</small></span>`).join("");
     let we = "";
@@ -588,7 +592,7 @@ const gapOf = i => Math.max(0, cues[i + 1].words[0].s - cueEnd(i));
 const gapText = g => g < 0.01 ? "χωρίς κενό" : "κενό " + g.toFixed(2).replace(".", ",") + "″";
 function gapRow(i) {
   const g = gapOf(i), p = Math.min(1, g / GAP_MAX) * 100;
-  return `<div class="gap${g < 0.01 ? " zero" : ""}" data-g="${i}"><span class="gbar" title="Σύρε δεξιά για περισσότερο κενό, αριστερά για λιγότερο · διπλό κλικ: χωρίς κενό"><i style="width:${p}%"></i><b style="left:${p}%"></b></span><span class="gl">${gapText(g)}</span></div>`;
+  return `<div class="gap${g < 0.01 ? " zero" : ""}" data-g="${i}"><span class="gbar" title="Σύρε δεξιά για περισσότερο κενό, αριστερά για λιγότερο · διπλό κλικ: χωρίς κενό"><i style="width:${p}%"></i><b style="left:${p}%"></b></span><span class="gl">${gapText(g)}</span>${g >= 0.3 ? `<button class="gadd" data-add="${i}" title="Νέος υπότιτλος σε αυτό το κενό">＋</button>` : ""}</div>`;
 }
 function paintGap(i) {
   const row = $("editor").querySelector(`.gap[data-g="${i}"]`); if (!row) return;
@@ -701,7 +705,7 @@ $("editor").addEventListener("pointerdown", e => {
   startDrag(e, { kind: "gap", i, apply: dx => cueTime(i, "e", next - Math.max(0, g0 + dx / w * GAP_MAX), true) });
 });
 $("editor").addEventListener("dblclick", e => {
-  const gap = e.target.closest(".gap"); if (!gap) return;
+  const gap = e.target.closest(".gap[data-g]"); if (!gap || e.target.closest(".gadd")) return;
   const i = +gap.dataset.g; cueTime(i, "e", cues[i + 1].words[0].s, true); renderEditor(); draw();
 });
 // re-tokenise edited text; keep timings when the word count is the same, else spread them by word length
@@ -714,7 +718,21 @@ function retext(i, text) {
   cues[i].words = toks.map(t => { const d = (e - s) * (t.length + 1) / total, w = { w: t, s: +acc.toFixed(3), e: +(acc + d).toFixed(3) }; acc += d; return w; });
 }
 const ed = $("editor");
+// New subtitle in an empty stretch: before the first line ("first") or in the gap after line i.
+// It fills the gap (from the play position if that is inside it), and its text box is ready for typing.
+function addInGap(at) {
+  const first = at === "first", i = first ? -1 : +at;
+  const lo = first ? 0 : cueEnd(i), hi = first ? cues[0].words[0].s : cues[i + 1].words[0].s;
+  if (hi - lo < 0.2) return Studio.toast("Δεν υπάρχει αρκετό κενό εδώ.");
+  const t = video.currentTime, s = +(t > lo && t < hi - 0.3 ? t : lo + (first ? 0 : 0.05)).toFixed(3), e2 = +(hi - 0.05).toFixed(3);
+  if (!first) keepEnds(i);
+  cues.splice(i + 1, 0, { words: [{ w: "…", s, e: Math.max(s + 0.15, e2) }], end: Math.max(s + 0.15, e2) });
+  sel = null; renderEditor(); draw(); seekTo(s);
+  const box = $("editor").querySelector(`.cue[data-i="${i + 1}"] .txt`);
+  if (box) { box.scrollIntoView({ block: "center" }); box.focus(); box.select(); }
+}
 ed.addEventListener("click", e => {
+  const add = e.target.closest(".gadd"); if (add) { addInGap(add.dataset.add); return; }
   const cueEl = e.target.closest(".cue"); if (!cueEl) return;
   const i = +cueEl.dataset.i;
   if (e.target.closest(".go")) { seekTo(cues[i].words[0].s); return; }
