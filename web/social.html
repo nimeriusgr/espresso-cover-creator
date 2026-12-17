@@ -403,21 +403,28 @@ function measure(f) {
     } else { const im = new Image(); im.onload = () => ok({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => ok({}); im.src = f.url; }
   });
 }
-async function asJpeg(blob, name) {   // Instagram accepts only JPG
-  if (blob.type === "image/jpeg") return { blob, name, normalized: false };
-  const bmp = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
-  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
-  return { blob: await new Promise(r => c.toBlob(r, "image/jpeg", 0.95)), name: name.replace(/\.[^.]+$/, "") + ".jpg", normalized: true };
+// Instagram accepts only JPG. TikTok photos must fit in 1080p (1080×1920 or 1920×1080), else TikTok rejects them
+// (picture_size_check_failed), so with TikTok among the channels bigger photos are scaled down first.
+async function asJpeg(blob, name, dim, fit) {
+  const long = Math.max(dim.w || 0, dim.h || 0), short = Math.min(dim.w || 0, dim.h || 0);
+  const k = fit && long ? Math.min(1, 1920 / long, 1080 / short) : 1;
+  if (blob.type === "image/jpeg" && (!fit || (long && k >= 1))) return { blob, name, normalized: false, dim };
+  const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" }), c = document.createElement("canvas");
+  const kk = fit ? Math.min(1, 1920 / Math.max(bmp.width, bmp.height), 1080 / Math.min(bmp.width, bmp.height)) : 1;
+  c.width = Math.round(bmp.width * kk); c.height = Math.round(bmp.height * kk);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, c.width, c.height);
+  return { blob: await new Promise(r => c.toBlob(r, "image/jpeg", 0.92)), name: name.replace(/\.[^.]+$/, "") + ".jpg", normalized: true, dim: { w: c.width, h: c.height } };
 }
-async function upload(blob, name, dim, signal) {
+async function upload(blob, name, dim, signal, fit = false) {
   const isImg = blob.type.startsWith("image/");
-  const j = isImg ? await asJpeg(blob, name) : { blob, name, normalized: false };
+  const j = isImg ? await asJpeg(blob, name, dim, fit) : { blob, name, normalized: false, dim };
+  dim = j.dim || dim;
   const fd = new FormData();
   fd.append("file", new File([j.blob], j.name, { type: j.blob.type }));
   fd.append("clientId", client.id);
   if (j.normalized) fd.append("origin", "normalized");
   if (dim.w) { fd.append("w", dim.w); fd.append("h", dim.h); }
-  return api("media", { method:"POST", body: fd, signal });
+  return { ...(await api("media", { method:"POST", body: fd, signal })), dim };
 }
 // ---------------- publishing job ----------------
 // The job (its own copy of files, text, channels, and how far it got) is kept in the browser, so after a refresh
@@ -470,8 +477,8 @@ async function runJob() {
       if (!job.up[i]) {
         msg.textContent = `Ανεβαίνει ${i + 1} από ${job.files.length}: ${f.name}…`;
         const url = URL.createObjectURL(f.blob), dim = await measure({ type: f.type || f.blob.type, url }); URL.revokeObjectURL(url);
-        const u = await upload(f.blob, f.name, dim, sig); stop();
-        job.up[i] = { key: u.key, type: u.type, name: u.name, w: dim.w, h: dim.h, dur: dim.dur }; await Studio.saveJob(job);
+        const u = await upload(f.blob, f.name, dim, sig, job.chosen.some(c => c.platform === "tiktok")); stop();
+        job.up[i] = { key: u.key, type: u.type, name: u.name, w: u.dim.w, h: u.dim.h, dur: dim.dur }; await Studio.saveJob(job);
       }
       const u = job.up[i]; media.push({ key: u.key, type: u.type, name: u.name, w: u.w, h: u.h, dur: u.dur });
     }
