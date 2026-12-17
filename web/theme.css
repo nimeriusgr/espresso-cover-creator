@@ -73,7 +73,7 @@ main :is(input, select, textarea):focus { background: #fff !important; border-co
 .plat { background: #fff; border: 1px solid var(--line-2); min-height: 62px; }
 .plat:has(input:checked) { background: #fff; border-color: var(--red); box-shadow: inset 4px 0 0 var(--red); }
 .plat .acc.no { color: #C42020; }
-.plat .ic { box-shadow: none; }
+[data-page=social] .ic { box-shadow: 0 0 0 1px rgba(24,22,20,.1) inset !important; }
 
 /* Τώρα / Προγραμμάτισε / Προσχέδιο */
 .seg { height: 52px; background: var(--panel-3); border: 0; border-radius: 14px; padding: 5px; }
