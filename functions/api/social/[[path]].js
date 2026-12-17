@@ -4,7 +4,7 @@
 const BACKEND = "https://socialista.nimeriusgr.workers.dev";
 const ALLOWED = [
   ["GET", /^me$/], ["POST", /^login$/], ["POST", /^logout$/], ["GET", /^state$/],
-  ["POST", /^media$/], ["POST", /^posts$/], ["POST", /^posts\/[a-z0-9-]+\/publish$/], ["DELETE", /^posts\/[a-z0-9-]+$/],
+  ["POST", /^media$/], ["POST", /^posts$/], ["POST", /^posts\/[a-z0-9-]+\/publish$/], ["POST", /^posts\/[a-z0-9-]+\/check$/], ["DELETE", /^posts\/[a-z0-9-]+$/],
   ["DELETE", /^media\/[a-z0-9]+\.[a-z0-9]+$/], ["GET", /^tiktok\/creator$/],
 ];
 const OWN_ORIGIN = /^https:\/\/([a-z0-9-]+\.)?espresso-covers\.pages\.dev$|^http:\/\/localhost(:\d+)?$/;

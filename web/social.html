@@ -79,6 +79,45 @@
   .login input { width:100%; }
   .who { font-size:12.5px; color:var(--mute); display:flex; gap:10px; align-items:center; }
   .who button { background:none; border:0; color:var(--mute); text-decoration:underline; cursor:pointer; font:inherit; padding:0; }
+  /* from an article */
+  .art { display:flex; gap:8px; } .art input { flex:1; min-width:0; }
+  .artlink { display:flex; align-items:center; gap:10px; justify-content:space-between; font-size:12.5px; color:var(--mute); background:var(--bg); border:1px solid var(--line-2); border-radius:10px; padding:8px 10px; }
+  .artlink[hidden] { display:none; } .artlink a { color:var(--txt); } .artlink .x { position:static; flex:none; }
+  /* list, retry */
+  .uph { display:flex; justify-content:space-between; align-items:center; }
+  .lnk { background:none; border:0; padding:0; color:var(--mute); font:inherit; font-size:12px; text-decoration:underline; cursor:pointer; }
+  button.mini { font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; border:1px solid #b33; background:#7a1d1d; color:#fff; cursor:pointer; margin-left:4px; }
+  button.mini:hover { background:var(--red); } button.mini:disabled { opacity:.6; cursor:default; }
+  .upi .err { font-size:11.5px; color:#ff8a8a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .upi .sts { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+  .upi .sts button.mini { margin:0; }
+  /* calendar */
+  .calp { grid-column:1/-1; }
+  .calh { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .calnav { display:flex; align-items:center; gap:8px; } .calnav b { min-width:150px; text-align:center; font-size:15px; }
+  .calnav button { padding:5px 11px; }
+  .legend { display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
+  .cal { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
+  .cal .wd { font-size:11px; font-weight:700; color:var(--mute-2); text-transform:uppercase; letter-spacing:.06em; padding:0 4px; }
+  .cal .cd { min-height:104px; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:6px; display:flex; flex-direction:column; gap:4px; cursor:pointer; min-width:0; }
+  .cal .cd:hover { border-color:var(--line-2); } .cal .cd.sel { border-color:var(--red); }
+  .cal .cd.out { opacity:.4; } .cal .cd.past .dn { color:var(--mute-2); }
+  .cal .cd.today { box-shadow:inset 0 0 0 1px var(--red); } .cal .cd.today .dn { color:var(--red-2); }
+  .cal .dn { font-size:12px; font-weight:700; color:var(--mute); }
+  .cal .chip { display:flex; align-items:center; gap:5px; width:100%; min-width:0; border:0; border-left:3px solid var(--mute-2); border-radius:6px; background:var(--panel-2); color:var(--txt); font:inherit; font-size:11.5px; padding:4px 6px; cursor:pointer; text-align:left; }
+  .cal .chip:hover, .cal .chip.sel { background:var(--panel-3); }
+  .cal .chip.scheduled { border-left-color:#8aa8ff; } .cal .chip.published { border-left-color:#7bd17f; } .cal .chip.failed { border-left-color:#ff8a8a; }
+  .cal .chip.draft { border-left-color:#f2b04e; } .cal .chip.other { border-left-color:var(--mute); }
+  .cal .ics { display:flex; gap:2px; flex:none; } .cal .ics .ic svg { width:70%; height:70%; }
+  .cal .tm { color:var(--mute); font-variant-numeric:tabular-nums; flex:none; }
+  .cal .tx { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .cal .more { font-size:11px; color:var(--mute); padding-left:4px; }
+  .caldet { display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); padding-top:14px; }
+  .caldet[hidden] { display:none; }
+  .caldet .dh { display:flex; justify-content:space-between; align-items:center; } .caldet .dh .x { position:static; }
+  .caldet .cap { white-space:pre-wrap; font-size:13px; color:var(--mute); max-height:160px; overflow:auto; background:var(--bg); border-radius:10px; padding:10px 12px; }
+  .caldet > button.sec { align-self:flex-start; }
+  @media (max-width: 800px) { .cal .tx, .cal .tm { display:none; } .cal .cd { min-height:70px; } }
 </style>
 <link rel="stylesheet" href="studio.css">
 </head>
@@ -143,6 +182,9 @@ function showComposer() {
   $("main").innerHTML = `
   <div class="col">
     <section class="panel">
+      <label class="h" for="artUrl">Από άρθρο του espressonews.gr</label>
+      <div class="art"><input type="url" id="artUrl" placeholder="Επικόλλησε το link ενός άρθρου: φέρνει τίτλο, κείμενο και φωτογραφία"><button class="sec" id="artGo">Φέρε</button></div>
+      <div class="artlink" id="artLink" hidden></div>
       <label class="h">Αρχεία</label>
       <div class="files" id="files"></div>
       <div class="drop" id="drop"><b>Σύρε εδώ</b> φωτογραφίες ή βίντεο<br>ή πάτα για επιλογή</div>
@@ -182,10 +224,17 @@ function showComposer() {
       <div class="status" id="status"></div><div id="res"></div>
     </section>
     <section class="panel">
-      <label class="h">Επόμενα posts</label>
+      <div class="uph"><label class="h">Επόμενα posts</label><button class="lnk" id="toCal">Ημερολόγιο ↓</button></div>
       <div class="up" id="up"></div>
     </section>
-  </div>`;
+  </div>
+  <section class="panel calp" id="calP">
+    <div class="calh"><label class="h">Ημερολόγιο</label>
+      <div class="calnav"><button class="sec" id="calPrev" title="Προηγούμενος μήνας">‹</button><b id="calTitle"></b><button class="sec" id="calNext" title="Επόμενος μήνας">›</button><button class="sec" id="calToday">Σήμερα</button></div>
+      <div class="legend"><span class="st scheduled">Προγραμματισμένο</span><span class="st published">Βγήκε</span><span class="st other">Σε εξέλιξη</span><span class="st draft">Προσχέδιο</span><span class="st failed">Απέτυχε</span></div></div>
+    <div class="cal" id="cal"></div>
+    <div class="caldet" id="calDet" hidden></div>
+  </section>`;
   const w = new Date(Date.now() + 3600e3); w.setMinutes(w.getMinutes() < 30 ? 30 : 60, 0, 0);
   const pad = n => String(n).padStart(2, "0");
   $("date").value = `${w.getFullYear()}-${pad(w.getMonth() + 1)}-${pad(w.getDate())}`; $("time").value = `${pad(w.getHours())}:${pad(w.getMinutes())}`;
@@ -219,8 +268,55 @@ function showComposer() {
     $("send").lastChild.textContent = job ? " Συνέχισε τη δημοσίευση" : now ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
   };
   $("pstatus").onchange = btnLabel; btnLabel();
+  $("artGo").onclick = fetchArticle;
+  $("artUrl").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); fetchArticle(); } };
+  $("artUrl").onpaste = () => setTimeout(fetchArticle, 0);
+  $("toCal").onclick = () => $("calP").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("calPrev").onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); calSel = null; drawCal(); };
+  $("calNext").onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); calSel = null; drawCal(); };
+  $("calToday").onclick = () => { calMonth = null; calSel = { day: ymd(new Date()) }; drawCal(); };
+  $("cal").onclick = e => {
+    const g = e.target.closest("[data-g]"), d = e.target.closest("[data-day]");
+    if (g) calSel = { group: g.dataset.g }; else if (d) calSel = { day: d.dataset.day }; else return;
+    drawCal();
+  };
   if (window._pendingCaption) { $("caption").value = window._pendingCaption; window._pendingCaption = ""; $("caption").oninput(); }
-  drawFiles(); drawThumbs(); drawPlats(); drawUpcoming();
+  drawFiles(); drawThumbs(); drawPlats(); drawUpcoming(); drawArt(); drawCal();
+}
+
+// ---------------- from an espressonews.gr article ----------------
+// The server reads the article's title, lead and main photo. The photo is added to the files, the title and lead become
+// the text (if it is empty), and the link is added to the Facebook and X posts, where links can be clicked.
+let artLink = "", artBusy = false;
+function drawArt() {
+  const el = $("artLink"); if (!el) return;
+  el.hidden = !artLink;
+  el.innerHTML = artLink ? `<span>🔗 Το link μπαίνει στο τέλος του κειμένου στο <b>Facebook</b> και στο <b>X</b>: <a href="${esc(artLink)}" target="_blank" rel="noopener">${esc(artLink.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70))}…</a></span><button class="x" title="Χωρίς link">×</button>` : "";
+  if (artLink) el.querySelector(".x").onclick = () => { artLink = ""; drawArt(); saveDraft(); };
+}
+async function fetchArticle() {
+  const inp = $("artUrl"), url = inp.value.trim();
+  if (!url || artBusy) return;
+  if (!/^https?:\/\/([a-z0-9-]+\.)*espressonews\.gr\//i.test(url)) { Studio.toast("Βάλε link άρθρου από το espressonews.gr."); return; }
+  artBusy = true; $("artGo").disabled = true; $("artGo").textContent = "Φέρνει…";
+  try {
+    const res = await fetch("/api/article", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    const a = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(a.error || `Σφάλμα ${res.status}`);
+    const text = [a.title, a.description].filter(Boolean).join("\n\n");
+    const cap = $("caption");
+    if (!cap.value.trim()) { cap.value = text; cap.oninput(); }
+    else if (text && cap.value.trim() !== text) Studio.toast("Το κείμενο που είχες γράψει έμεινε όπως ήταν. Σβήσ' το και πάτα «Φέρε» ξανά για το κείμενο του άρθρου.");
+    if (a.image?.data) {
+      const bin = atob(a.image.data), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const ext = { "image/png": "png", "image/webp": "webp" }[a.image.type] || "jpg";
+      const name = `${(a.slug || "arthro").slice(0, 60)}.${ext}`;
+      if (!files.some(f => f.name === name)) add([new File([u8], name, { type: a.image.type })]);
+    } else Studio.toast("Το άρθρο δεν έχει φωτογραφία που να μπορεί να μπει. Πρόσθεσε μία με το χέρι.");
+    artLink = a.url || url; drawArt(); saveDraft(); inp.value = "";
+  } catch (e) { Studio.toast(`Δεν διαβάστηκε το άρθρο: ${e.message}`); }
+  finally { artBusy = false; $("artGo").disabled = false; $("artGo").textContent = "Φέρε"; }
 }
 
 function add(list) {
@@ -380,18 +476,129 @@ function ttChoice() {   // what goes with the TikTok post
   return { privacy: tts.privacy, comment: tts.comment && !tt.commentDisabled, duet: tts.duet && !tt.duetDisabled, stitch: tts.stitch && !tt.stitchDisabled,
     brandOrganic: tts.disclose && tts.brandOrganic, brandContent: tts.disclose && tts.brandContent };
 }
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const stCls = s => ["scheduled", "draft", "published", "failed"].includes(s) ? s : s === "sent" ? "published" : "other";
+const icon = (pid, size = 34) => { const pl = PLATS.find(x => x.id === pid) || { c:"#444", i:"?" };
+  return `<span class="ic" style="width:${size}px;height:${size}px;border-radius:${Math.round(size * .3)}px;display:flex;align-items:center;justify-content:center;flex:none;color:#fff;background:${pl.c}">${pl.i}</span>`; };
+const myPosts = () => (state?.posts || []).filter(p => client && p.clientId === client.id && p.status !== "idea");
+// one row per post: platform, date/time, text, status; a failed post shows why and can be tried again
+function postRow(p) {
+  const [, m, d] = p.date.split("-");
+  return `<div class="upi">${icon(p.platform)}
+    <div style="min-width:0"><div class="t">${d}/${m} · ${esc(p.time || "")}</div><div class="c">${esc(p.topic || p.caption || "—")}</div>
+      ${p.status === "failed" && p.error ? `<div class="err" title="${esc(p.error)}">${esc(p.error)}</div>` : ""}</div>
+    <div class="sts"><span class="st ${stCls(p.status)}">${STATUS_NAMES[p.status] || esc(p.status)}</span>${p.remoteUrl ? `<a class="lnk" href="${esc(p.remoteUrl)}" target="_blank" rel="noopener">άνοιγμα</a>` : ""}${retryBtn(p)}</div></div>`;
+}
 function drawUpcoming() {
   const box = $("up"); if (!box || !client) return;
-  const today = new Date().toISOString().slice(0, 10);
-  const list = (state.posts || []).filter(p => p.clientId === client.id && p.date >= today && p.status !== "idea").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 40);
-  box.innerHTML = list.length ? list.map(p => {
-    const pl = PLATS.find(x => x.id === p.platform) || { c:"#444", i:"?" };
-    const cls = ["scheduled", "draft", "published", "failed"].includes(p.status) ? p.status : "other";
-    const [y, m, d] = p.date.split("-");
-    return `<div class="upi"><span class="ic" style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;background:${pl.c}">${pl.i}</span>
-      <div style="min-width:0"><div class="t">${d}/${m} · ${esc(p.time || "")}</div><div class="c">${esc(p.topic || p.caption || "—")}</div></div>
-      <span class="st ${cls}">${STATUS_NAMES[p.status] || esc(p.status)}</span></div>`;
-  }).join("") : '<div class="empty-files">Δεν υπάρχουν προγραμματισμένα posts.</div>';
+  const today = ymd(new Date()), recent = ymd(new Date(Date.now() - 3 * 864e5));
+  // from today on, plus what failed in the last 3 days (so it can be tried again)
+  const list = myPosts().filter(p => p.date >= today || (p.status === "failed" && p.date >= recent))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 40);
+  box.innerHTML = list.length ? list.map(postRow).join("") : '<div class="empty-files">Δεν υπάρχουν προγραμματισμένα posts.</div>';
+}
+
+// ---------------- status updates ----------------
+// Posts the platform is still processing: ask it every 15 s instead of waiting for the service's 5-minute round,
+// and update the result line, the list and the calendar when they finish. The whole list is reloaded every 2 minutes
+// (posts made by others, or by the service on schedule).
+let lastState = Date.now();
+function updatePost(n) {
+  const i = state.posts.findIndex(p => p.id === n.id), old = state.posts[i];
+  if (i >= 0) state.posts[i] = n; else state.posts.push(n);
+  if (old && old.status === n.status && old.error === n.error) return;
+  const li = document.querySelector(`#res li[data-pid="${CSS.escape(n.id)}"]`);
+  if (li) li.outerHTML = resultLine(n, !!li.dataset.inbox);
+  if (old && old.status !== n.status && ["published", "sent", "failed"].includes(n.status))
+    Studio.toast(`${platName(n.platform)}: ${n.status === "failed" ? "απέτυχε" : n.status === "sent" ? "έφτασε το πρόχειρο στα Εισερχόμενα του TikTok ✓" : "δημοσιεύτηκε ✓"}`);
+  drawUpcoming(); drawCal();
+}
+async function watchRound() {
+  if (document.hidden || !client || !state) return;
+  if (Date.now() - lastState > 120e3 && !jobAbort) {
+    lastState = Date.now();
+    const s = await api("state").catch(() => null);
+    if (s) { state = s; drawUpcoming(); drawCal(); }
+  }
+  const age = p => Date.now() - Date.parse(p.updatedAt || 0);
+  const pending = myPosts().filter(p => (p.status === "processing" && age(p) < 6 * 3600e3) || (p.status === "publishing" && age(p) < 20 * 60e3));
+  for (const p of pending) {
+    try { const n = (await api(`posts/${p.id}/check`, { method: "POST" })).post; if (n) updatePost(n); }
+    catch (e) { if (e.status === 401) return; }
+  }
+}
+(function watch() { setTimeout(async () => { await watchRound().catch(() => {}); watch(); }, 15000); })();
+// «Ξαναδοκίμασε» on a failed post (result line, list or calendar)
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-retry]"); if (!b || b.disabled) return;
+  b.disabled = true; b.textContent = "Δημοσιεύεται…";
+  try { updatePost((await api(`posts/${b.dataset.retry}/publish`, { method: "POST" })).post); }
+  catch (err) {
+    Studio.toast(err.message);
+    const n = await postNow(b.dataset.retry); if (n) updatePost(n);
+    if (b.isConnected) { b.disabled = false; b.textContent = "Ξαναδοκίμασε"; }
+  }
+});
+
+// ---------------- calendar ----------------
+// Month view of Espresso's posts. Posts sent together (same day, time and text) are one entry with an icon per channel.
+const MONTHS = ["Ιανουάριος", "Φεβρουάριος", "Μάρτιος", "Απρίλιος", "Μάιος", "Ιούνιος", "Ιούλιος", "Αύγουστος", "Σεπτέμβριος", "Οκτώβριος", "Νοέμβριος", "Δεκέμβριος"];
+const WDAYS = ["Δευ", "Τρί", "Τετ", "Πέμ", "Παρ", "Σάβ", "Κυρ"];
+let calMonth = null, calSel = null;
+function calGroups() {
+  const g = new Map();
+  for (const p of myPosts()) {
+    const k = `${p.date}|${p.time || ""}|${(p.caption || p.topic || "").slice(0, 200)}`;
+    if (!g.has(k)) g.set(k, { key: k, date: p.date, time: p.time || "", text: p.topic || p.caption || "—", caption: p.caption || "", posts: [] });
+    g.get(k).posts.push(p);
+  }
+  for (const x of g.values()) {
+    const s = x.posts.map(p => p.status);
+    x.cls = s.includes("failed") ? "failed" : s.every(v => v === "published" || v === "sent") ? "published"
+      : s.some(v => ["processing", "publishing"].includes(v)) ? "other" : s.includes("scheduled") ? "scheduled" : s.includes("draft") ? "draft" : "other";
+    x.posts.sort((a, b) => PLATS.findIndex(p => p.id === a.platform) - PLATS.findIndex(p => p.id === b.platform));
+  }
+  return [...g.values()].sort((a, b) => a.time.localeCompare(b.time));
+}
+function drawCal() {
+  const box = $("cal"); if (!box || !client) return;
+  if (!calMonth) { const d = new Date(); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); }
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  $("calTitle").textContent = `${MONTHS[m]} ${y}`;
+  const groups = calGroups(), byDay = {};
+  for (const g of groups) (byDay[g.date] ||= []).push(g);
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  const today = ymd(new Date());
+  let html = WDAYS.map(w => `<div class="wd">${w}</div>`).join("");
+  for (let i = 0; i < Math.ceil((lead + days) / 7) * 7; i++) {
+    const d = new Date(y, m, 1 - lead + i), ds = ymd(d), list = byDay[ds] || [];
+    const cls = ["cd", d.getMonth() !== m && "out", ds === today && "today", ds < today && "past", calSel?.day === ds && "sel"].filter(Boolean).join(" ");
+    html += `<div class="${cls}" data-day="${ds}"><div class="dn">${d.getDate()}</div>${list.slice(0, 4).map(g =>
+      `<button class="chip ${g.cls}${calSel?.group === g.key ? " sel" : ""}" data-g="${esc(g.key)}" title="${esc(g.time + " · " + g.text)}"><span class="ics">${g.posts.map(p => icon(p.platform, 15)).join("")}</span><span class="tm">${esc(g.time)}</span><span class="tx">${esc(g.text)}</span></button>`).join("")}
+      ${list.length > 4 ? `<div class="more">+${list.length - 4} ακόμα</div>` : ""}</div>`;
+  }
+  box.innerHTML = html;
+  drawCalDetail(groups, byDay);
+}
+function drawCalDetail(groups, byDay) {
+  const det = $("calDet");
+  const g = calSel?.group && groups.find(x => x.key === calSel.group);
+  if (g) {
+    det.hidden = false;
+    det.innerHTML = `<div class="dh"><b>${g.date.split("-").reverse().join("/")} · ${esc(g.time)}</b><button class="x" id="calX" title="Κλείσιμο">×</button></div>
+      ${g.caption ? `<div class="cap">${esc(g.caption)}</div>` : ""}${g.posts.map(postRow).join("")}`;
+  } else if (calSel?.day) {
+    const ds = calSel.day, list = byDay[ds] || [], future = ds >= ymd(new Date());
+    det.hidden = false;
+    det.innerHTML = `<div class="dh"><b>${ds.split("-").reverse().join("/")}</b><button class="x" id="calX" title="Κλείσιμο">×</button></div>
+      ${list.length ? list.flatMap(x => x.posts).map(postRow).join("") : '<div class="hint">Τίποτα αυτή τη μέρα.</div>'}
+      ${future ? `<button class="sec" id="calPlan">＋ Προγραμμάτισε post για ${ds.split("-").reverse().join("/")}</button>` : ""}`;
+    if (future) $("calPlan").onclick = () => {
+      $("pstatus").value = "scheduled"; $("pstatus").onchange(); $("date").value = ds;
+      window.scrollTo({ top: 0, behavior: "smooth" }); Studio.toast(`Ημερομηνία ${ds.split("-").reverse().join("/")}: διάλεξε ώρα, γράψε και πάτα «Προγραμμάτισε».`);
+    };
+  } else { det.hidden = true; det.innerHTML = ""; return; }
+  $("calX").onclick = () => { calSel = null; drawCal(); };
 }
 
 // ---------------- upload + save ----------------
@@ -431,8 +638,21 @@ async function upload(blob, name, dim, signal, fit = false) {
 // the page continues where it stopped. Posts for "now" are stored as scheduled for this minute: if the page goes away,
 // the service publishes them by itself within 5 minutes, and a publish that has started finishes on the server anyway.
 let job = null, jobAbort = null;
-const RESULT = { published: "δημοσιεύτηκε ✓", processing: "ανεβαίνει, θα φανεί στο προφίλ σε λίγα λεπτά ✓", sent: "στάλθηκε ως πρόχειρο στο TikTok ✓", publishing: "δημοσιεύεται ✓" };
 const platName = id => PLATS.find(p => p.id === id)?.name || id;
+// One result line per channel. TikTok without Direct Post (photos, or no TikTok settings) goes to the TikTok inbox as a draft.
+// The line has the post id, so it changes by itself when the platform finishes (see watch()).
+function resultText(p, inbox) {
+  if (p.status === "failed") return "απέτυχε. " + esc(p.error || "");
+  if (p.status === "processing") return p.platform === "tiktok"
+    ? (inbox ? "στέλνεται ως πρόχειρο στα Εισερχόμενα του TikTok…" : "ανεβαίνει στο TikTok, φαίνεται στο προφίλ μόλις τελειώσει…")
+    : "η πλατφόρμα το επεξεργάζεται, βγαίνει σε λίγο…";
+  return { published: "δημοσιεύτηκε ✓", sent: "έφτασε ως πρόχειρο στα Εισερχόμενα του TikTok ✓ Δημοσίευσέ το από την εφαρμογή στο κινητό.", publishing: "δημοσιεύεται…" }[p.status]
+    || esc(STATUS_NAMES[p.status] || p.status);
+}
+const retryBtn = p => p.status === "failed" ? ` <button class="mini" data-retry="${esc(p.id)}">Ξαναδοκίμασε</button>` : "";
+function resultLine(p, inbox) {
+  return `<li data-pid="${esc(p.id)}" data-inbox="${inbox ? 1 : ""}"${p.status === "failed" ? ' class="bad"' : ""}>${platName(p.platform)}: ${resultText(p, inbox)}${p.remoteUrl ? ` · <a href="${esc(p.remoteUrl)}" target="_blank" rel="noopener">άνοιγμα</a>` : ""}${retryBtn(p)}</li>`;
+}
 async function postNow(id) { try { return (await api("state")).posts.find(p => p.id === id) || null; } catch { return null; } }
 function jobUI(running) {
   if (!$("send")) return;
@@ -454,13 +674,14 @@ async function save() {
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
   if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
   if (ttProblem()) { msg.className = "status err"; msg.textContent = ttProblem(); return; }
-  job = { tiktok: ttChoice(), mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(),
+  job = { tiktok: ttChoice(), mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(), link: artLink,
     files: files.map(f => ({ blob: f.blob, name: f.name, type: f.type })), thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null },
     up: {}, tup: {}, posts: {} };
   await Studio.saveJob(job);
   // the composer is free again; the job has its own copy (Ακύρωση brings it back)
   Object.assign(tts, { privacy: "", comment: false, duet: false, stitch: false, disclose: false, brandOrganic: false, brandContent: false });
   files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; ytAuto = true; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
+  artLink = ""; drawArt();
   await Studio.saveDraft({ files: [], thumbs: {}, caption: "" });
   runJob();
 }
@@ -499,7 +720,9 @@ async function runJob() {
       const name = platName(c.platform), p = job.posts[c.platform] || (job.posts[c.platform] = {});
       if (p.done) continue;
       const topic = c.platform === "youtube" && job.ytTitle ? job.ytTitle : job.caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO";
-      const post = { clientId: client.id, date: job.date, time: job.time, platform: c.platform, format: c.format, caption: job.caption, topic, media,
+      // the article link goes only where links work in the text (Facebook, X); on Instagram/TikTok it can't be clicked
+      const caption = job.link && ["facebook", "x"].includes(c.platform) ? `${job.caption}\n\n${job.link}`.trim() : job.caption;
+      const post = { clientId: client.id, date: job.date, time: job.time, platform: c.platform, format: c.format, caption, topic, media,
         ...(c.platform === "tiktok" && job.tiktok ? { options: { tiktok: job.tiktok } } : {}) };
       const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }), signal: sig });
       if (!p.id) {
@@ -529,7 +752,7 @@ async function runJob() {
           if (!r) { p.done = true; p.line = `<li class="bad">${name}: ${esc(e.message)}</li>`; await Studio.saveJob(job); paintJob(); continue; }
         }
         p.status = r.status; p.url = r.remoteUrl || null;
-        p.line = `<li${r.status === "failed" ? ' class="bad"' : ""}>${name}: ${RESULT[r.status] || (r.status === "failed" ? "απέτυχε. " + esc(r.error || "") : esc(STATUS_NAMES[r.status] || r.status))}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">άνοιγμα</a>` : ""}</li>`;
+        p.line = resultLine(r, c.platform === "tiktok" && !job.tiktok);
       } else {
         p.line = `<li>${name}: ${job.mode === "scheduled" ? `προγραμματίστηκε για ${esc(job.date.split("-").reverse().join("/"))} ${esc(job.time)}` : "αποθηκεύτηκε ως προσχέδιο"} ✓</li>`;
       }
@@ -539,7 +762,7 @@ async function runJob() {
     msg.className = "status ok"; msg.textContent = "Έτοιμο.";
     Studio.toast(`${n} post ${job.mode === "now" ? "στάλθηκαν" : "αποθηκεύτηκαν"} ✓`);
     job = null; await Studio.clearJob();
-    state = await api("state").catch(() => state); drawUpcoming();
+    state = await api("state").catch(() => state); lastState = Date.now(); drawUpcoming(); drawCal();
   } catch (e) {
     if (e.cancelled || sig.aborted) return;
     if (e.status === 401) return showLogin("Η σύνδεση έληξε. Συνδέσου ξανά: η δημοσίευση συνεχίζει μετά.");
@@ -575,6 +798,7 @@ async function cancelJob() {
   for (const k of ["r916", "r45"]) if (j.thumbs[k] && !thumbs[k]) thumbs[k] = { blob: j.thumbs[k], url: URL.createObjectURL(j.thumbs[k]) };
   if (!$("caption").value.trim()) { $("caption").value = j.caption; }
   ytAuto = !j.ytTitle; $("caption").oninput(); if (j.ytTitle) { $("yttitle").value = j.ytTitle; ytCount(); }
+  if (j.link && !artLink) { artLink = j.link; drawArt(); }
   drawFiles(); drawThumbs(); drawPlats(); saveDraft();
   job = null; await Studio.clearJob();
   $("res").innerHTML = `<ul class="res">${lines.join("")}</ul>`;
@@ -600,12 +824,12 @@ async function boot() {
 // The draft survives page changes: files/thumbnails sent from Covers and Υπότιτλοι are added to it.
 let draftNote = "";
 const saveDraft = () => Studio.saveDraft({ files: files.map(f => ({ blob: f.blob, name: f.name })),
-  thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null }, caption: $("caption") ? $("caption").value : window._pendingCaption || "" });
+  thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null }, caption: $("caption") ? $("caption").value : window._pendingCaption || "", link: artLink });
 (async () => {
   const d = await Studio.getDraft();
   files = (d.files || []).map(f => ({ blob: f.blob, name: f.name, type: f.blob.type, url: URL.createObjectURL(f.blob) }));
   for (const k of ["r916", "r45"]) if (d.thumbs?.[k]) thumbs[k] = { blob: d.thumbs[k], url: URL.createObjectURL(d.thumbs[k]) };
-  window._pendingCaption = d.caption || ""; draftNote = d.note || "";
+  window._pendingCaption = d.caption || ""; draftNote = d.note || ""; artLink = d.link || "";
   if (d.note) { delete d.note; Studio.saveDraft(d); }
   await boot();
   if (draftNote && $("files")) Studio.toast(draftNote);
