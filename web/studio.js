@@ -28,6 +28,21 @@
     const clk = side.querySelector("#clk");
     const tickClock = () => { clk.textContent = new Date().toLocaleTimeString("el-GR", { hour12: false, timeZone: "Europe/Athens" }); };
     tickClock(); setInterval(tickClock, 1000);
+    // who is logged in (the Social / Σημειώσεις login) and a logout button, on every page
+    fetch("/api/social/me", { headers: { accept: "application/json" } }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.loggedIn || !j.user) return;
+      const box = document.createElement("div");
+      box.className = "acct";
+      box.innerHTML = `<span class="av">${(j.user.name || "?").trim().charAt(0).toUpperCase()}</span><span class="nm"></span>
+        <button type="button" title="Αποσύνδεση από το Studio (Social και Σημειώσεις)"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span>Αποσύνδεση</span></button>`;
+      box.querySelector(".nm").textContent = j.user.name || j.user.email || "";
+      box.querySelector("button").onclick = async () => {
+        await fetch("/api/social/logout", { method: "POST" }).catch(() => {});
+        // pages that need the login show their login form again; the others just lose the name
+        if (["social", "notes"].includes(page)) location.reload(); else { box.remove(); window.Studio?.toast("Αποσυνδέθηκες."); }
+      };
+      side.appendChild(box);
+    }).catch(() => {});
   }
 
   // ---- hand-off store (IndexedDB, same origin) ----
