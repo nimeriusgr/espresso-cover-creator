@@ -45,6 +45,7 @@
   #ttWrap .ttl { font-weight:700; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mute); }
   #ytWrap { display:flex; flex-direction:column; gap:12px; }
   input#yttitle { width:100%; box-sizing:border-box; }
+  textarea#ytdesc { width:100%; min-height:120px; resize:vertical; }
   .count.over { color:#ff8a8a; }
   .count { font-size:12px; color:var(--mute-2); text-align:right; margin-top:-8px; font-variant-numeric:tabular-nums; }
   .plats { display:flex; flex-direction:column; gap:8px; }
@@ -263,6 +264,9 @@ function showComposer() {
         <label class="h" for="yttitle">Τίτλος YouTube</label>
         <input type="text" id="yttitle" maxlength="100" placeholder="Ο τίτλος του βίντεο στο YouTube (έως 100 χαρακτήρες)">
         <div class="count" id="ytcount">0 / 100</div>
+        <label class="h" for="ytdesc">Περιγραφή YouTube</label>
+        <textarea id="ytdesc" placeholder="Η περιγραφή κάτω από το βίντεο στο YouTube. Αν μείνει κενή, μπαίνει το κείμενο του post."></textarea>
+        <div class="count" id="ytdcount">0 / 5000</div>
       </div>
     </section>
   </div>
@@ -323,6 +327,7 @@ function showComposer() {
   $("tfile").onchange = e => { if (e.target.files[0] && tslot) setThumb(tslot, e.target.files[0]); e.target.value = ""; };
   let capT; $("caption").oninput = () => { const n = [...$("caption").value].length; $("count").textContent = `${n} χαρακτήρες${n > 280 ? " · το X δέχεται έως 280" : ""}`; clearTimeout(capT); capT = setTimeout(saveDraft, 400); fillYt(); };
   $("yttitle").oninput = () => { ytAuto = !$("yttitle").value.trim() || $("yttitle").value === ytFromCaption(); ytCount(); };
+  $("ytdesc").oninput = () => { const n = [...$("ytdesc").value].length; $("ytdcount").textContent = `${n} / 5000`; $("ytdcount").classList.toggle("over", n > 5000); };
   $("yttitle").onblur = () => { if (!$("yttitle").value.trim()) { ytAuto = true; fillYt(); } };
   $("plats").onchange = e => { if (e.target.dataset.p === "youtube") showYt(); if (e.target.dataset.p === "tiktok") showTT(true); };
   $("send").onclick = () => job ? runJob() : save();
@@ -755,13 +760,13 @@ async function save() {
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
   if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
   if (ttProblem()) { msg.className = "status err"; msg.textContent = ttProblem(); return; }
-  job = { tiktok: ttChoice(), mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(), link: artLink,
+  job = { tiktok: ttChoice(), mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(), ytDesc: $("ytdesc").value.trim(), link: artLink,
     files: files.map(f => ({ blob: f.blob, name: f.name, type: f.type })), thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null },
     up: {}, tup: {}, posts: {} };
   await Studio.saveJob(job);
   // the composer is free again; the job has its own copy (Ακύρωση brings it back)
   Object.assign(tts, { privacy: "", comment: false, duet: false, stitch: false, disclose: false, brandOrganic: false, brandContent: false });
-  files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; ytAuto = true; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
+  files = []; thumbs.r916 = thumbs.r45 = null; $("caption").value = ""; $("ytdesc").value = ""; $("ytdesc").oninput(); ytAuto = true; $("caption").oninput(); drawFiles(); drawThumbs(); drawPlats();
   artLink = ""; drawArt();
   await Studio.saveDraft({ files: [], thumbs: {}, caption: "" });
   runJob();
@@ -802,7 +807,9 @@ async function runJob() {
       if (p.done) continue;
       const topic = c.platform === "youtube" && job.ytTitle ? job.ytTitle : job.caption.split("\n")[0].slice(0, 120) || "ESPRESSO STUDIO";
       // the article link goes only where links work in the text (Facebook, X); on Instagram/TikTok it can't be clicked
-      const caption = job.link && ["facebook", "x"].includes(c.platform) ? `${job.caption}\n\n${job.link}`.trim() : job.caption;
+      // YouTube: its own description if one was written (YouTube shows the post text as the description)
+      const caption = c.platform === "youtube" && job.ytDesc ? job.ytDesc
+        : job.link && ["facebook", "x"].includes(c.platform) ? `${job.caption}\n\n${job.link}`.trim() : job.caption;
       const post = { clientId: client.id, date: job.date, time: job.time, platform: c.platform, format: c.format, caption, topic, media,
         ...(c.platform === "tiktok" && job.tiktok ? { options: { tiktok: job.tiktok } } : {}) };
       const send = st => api("posts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...post, status: st }), signal: sig });
@@ -879,6 +886,7 @@ async function cancelJob() {
   for (const k of ["r916", "r45"]) if (j.thumbs[k] && !thumbs[k]) thumbs[k] = { blob: j.thumbs[k], url: URL.createObjectURL(j.thumbs[k]) };
   if (!$("caption").value.trim()) { $("caption").value = j.caption; }
   ytAuto = !j.ytTitle; $("caption").oninput(); if (j.ytTitle) { $("yttitle").value = j.ytTitle; ytCount(); }
+  if (j.ytDesc) { $("ytdesc").value = j.ytDesc; $("ytdesc").oninput(); }
   if (j.link && !artLink) { artLink = j.link; drawArt(); }
   drawFiles(); drawThumbs(); drawPlats(); saveDraft();
   job = null; await Studio.clearJob();
