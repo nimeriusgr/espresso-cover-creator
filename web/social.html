@@ -51,7 +51,23 @@
   .dt .pick { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:36px; height:36px; border:0; border-radius:9px; background:transparent; color:var(--mute); cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .dt .pick:hover { background:var(--panel-3); color:var(--txt); }
   .dt .pick svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
-  .dt #date { position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0 !important; padding:0 !important; }
+  /* the date picker: Greek, weeks start on Monday */
+  .dp { position:absolute; top:calc(100% + 6px); left:0; z-index:40; width:292px; padding:12px; background:#fff; border:1px solid var(--line-2); border-radius:16px; box-shadow:0 18px 40px -16px rgba(24,22,20,.35); }
+  .dp .dph { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .dp .dph b { font-size:14.5px; }
+  .dp .dph button { width:34px; height:34px; border:0; border-radius:9px; background:transparent; cursor:pointer; font-size:18px; color:var(--mute); }
+  .dp .dph button:hover { background:var(--bg); color:var(--txt); }
+  .dp .dpg { display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; text-align:center; }
+  .dp .wd { font-size:11px; font-weight:700; color:var(--mute-2); padding:4px 0; }
+  .dp .dd { height:36px; border:0; border-radius:9px; background:transparent; cursor:pointer; font:inherit; font-size:13.5px; color:var(--txt); }
+  .dp .dd:hover:not(:disabled) { background:var(--bg); }
+  .dp .dd.out { color:var(--mute-2); }
+  .dp .dd.today { box-shadow:inset 0 0 0 1.5px var(--red); }
+  .dp .dd.sel { background:var(--red); color:#fff; font-weight:700; }
+  .dp .dd:disabled { opacity:.3; cursor:default; }
+  .dp .dpf { display:flex; justify-content:space-between; margin-top:8px; }
+  .dp .dpf button { border:0; background:transparent; color:var(--red); font:inherit; font-size:13px; font-weight:650; cursor:pointer; padding:6px 8px; border-radius:8px; }
+  .dp .dpf button:hover { background:var(--red-soft); }
   input.bad { border-color:#C42020 !important; }
   textarea#ytdesc { width:100%; min-height:120px; resize:vertical; }
   .count.over { color:#ff8a8a; }
@@ -293,7 +309,7 @@ function showComposer() {
         <div class="fld"><label class="h" for="dateTxt">Ημερομηνία</label>
           <div class="dt"><input type="text" id="dateTxt" inputmode="numeric" maxlength="10" placeholder="ΗΗ/ΜΜ/ΕΕΕΕ" autocomplete="off">
             <button type="button" class="pick" id="datePick" title="Άνοιξε ημερολόγιο"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
-            <input type="date" id="date" tabindex="-1" aria-hidden="true"></div></div>
+            <input type="hidden" id="date"><div class="dp" id="dp" hidden></div></div></div>
         <div class="fld"><label class="h" for="time">Ώρα</label><input type="text" id="time" inputmode="numeric" maxlength="5" placeholder="ΩΩ:ΛΛ" autocomplete="off"></div>
       </div>
       <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Δημοσίευσε τώρα</button>
@@ -317,13 +333,13 @@ function showComposer() {
     <div class="cal" id="cal"></div>
     <div class="caldet" id="calDet" hidden></div>
   </section>`;
-  const w = new Date(Date.now() + 3600e3); w.setMinutes(w.getMinutes() < 30 ? 30 : 60, 0, 0);
+  // a scheduled post starts at the next day, 07:00 in the morning
+  const w = new Date(); w.setDate(w.getDate() + 1); w.setHours(7, 0, 0, 0);
   const pad = n => String(n).padStart(2, "0");
   setDate(`${w.getFullYear()}-${pad(w.getMonth() + 1)}-${pad(w.getDate())}`); $("time").value = `${pad(w.getHours())}:${pad(w.getMinutes())}`;
   $("dateTxt").oninput = () => { const iso = parseDate($("dateTxt").value); $("date").value = iso || ""; $("dateTxt").classList.toggle("bad", !iso && $("dateTxt").value.length >= 8); };
   $("dateTxt").onblur = () => { const iso = parseDate($("dateTxt").value); if (iso) setDate(iso); };
-  $("date").onchange = () => setDate($("date").value);
-  $("datePick").onclick = () => { try { $("date").showPicker(); } catch { $("date").focus(); } };
+  $("datePick").onclick = e => { e.stopPropagation(); $("dp").hidden ? openDp() : closeDp(); };
   $("time").oninput = () => $("time").classList.remove("bad");
   $("time").onblur = () => { const t = parseTime($("time").value); if (t) $("time").value = t; $("time").classList.toggle("bad", !t && !!$("time").value); };
   const drop = $("drop"), mat = $("matP");
@@ -770,6 +786,34 @@ function parseDate(v) {
   const dt = new Date(y, mo - 1, d); if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
   return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
+// the date picker (the browser's own one shows US dates and starts weeks on Sunday); MONTHS is the calendar's list
+let dpY, dpM;
+const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function openDp() {
+  const cur = $("date").value ? new Date($("date").value + "T12:00") : new Date();
+  dpY = cur.getFullYear(); dpM = cur.getMonth(); drawDp(); $("dp").hidden = false;
+}
+function closeDp() { $("dp").hidden = true; }
+function drawDp() {
+  const first = new Date(dpY, dpM, 1), start = new Date(dpY, dpM, 1 - (first.getDay() + 6) % 7), today = isoOf(new Date()), sel = $("date").value;
+  let cells = "";
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), iso = isoOf(d);
+    if (i === 35 && d.getMonth() !== dpM) break;   // no empty sixth row
+    cells += `<button type="button" class="dd${d.getMonth() !== dpM ? " out" : ""}${iso === today ? " today" : ""}${iso === sel ? " sel" : ""}" data-d="${iso}"${iso < today ? " disabled" : ""}>${d.getDate()}</button>`;
+  }
+  $("dp").innerHTML = `<div class="dph"><button type="button" data-m="-1" title="Προηγούμενος μήνας">‹</button><b>${MONTHS[dpM]} ${dpY}</b><button type="button" data-m="1" title="Επόμενος μήνας">›</button></div>
+    <div class="dpg">${["Δε", "Τρ", "Τε", "Πε", "Πα", "Σα", "Κυ"].map(w => `<span class="wd">${w}</span>`).join("")}${cells}</div>
+    <div class="dpf"><button type="button" data-d="${today}">Σήμερα</button><button type="button" data-d="${isoOf(new Date(Date.now() + 864e5))}">Αύριο</button></div>`;
+}
+document.addEventListener("click", e => {
+  const dp = $("dp"); if (!dp || dp.hidden) return;
+  if (!e.target.closest(".dt")) return closeDp();
+  const m = e.target.closest("[data-m]"), d = e.target.closest("[data-d]");
+  if (m) { dpM += +m.dataset.m; if (dpM < 0) { dpM = 11; dpY--; } else if (dpM > 11) { dpM = 0; dpY++; } drawDp(); }
+  else if (d && !d.disabled) { setDate(d.dataset.d); closeDp(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("dp") && !$("dp").hidden) closeDp(); });
 function setDate(iso) { $("date").value = iso || ""; $("dateTxt").value = iso ? iso.split("-").reverse().join("/") : ""; $("dateTxt").classList.remove("bad"); }
 function parseTime(v) {
   const s = String(v).trim().replace(/[.,\s]/g, ":"); let h, m;
