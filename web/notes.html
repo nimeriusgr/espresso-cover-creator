@@ -35,7 +35,8 @@
   .ib svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .cpick { position:relative; }
   .cpick .dots { position:absolute; bottom:38px; right:-6px; background:#fff; padding:8px; border-radius:12px; box-shadow:var(--shadow); border:1px solid var(--line-2); z-index:5; }
-  .empty { color:var(--mute-2); text-align:center; padding:40px 10px; }
+  .grid.none { columns:auto; }   /* the "no notes" line must not be split into columns */
+  .empty { color:var(--mute-2); text-align:center; padding:40px 10px; max-width:760px; }
   .login { max-width:420px; display:flex; flex-direction:column; gap:14px; }
   .login h2 { margin:0; font-size:20px; }
   .login input { width:100%; height:44px; padding:0 12px !important; }
@@ -112,6 +113,7 @@ function shell() {
 function draw() {
   const list = notes.filter(n => !q || n.text.toLowerCase().includes(q) || (n.createdBy || "").toLowerCase().includes(q));
   $("cnt").textContent = notes.length ? (q ? `${list.length} από ${notes.length}` : `${notes.length} σημειώσεις`) : "";
+  $("grid").classList.toggle("none", !list.length);
   $("grid").innerHTML = list.length ? list.map(n => `
     <article class="note c-${n.color}${n.pinned ? " pinned" : ""}${n.done ? " done" : ""}" data-id="${n.id}">
       <textarea rows="2" spellcheck="true">${esc(n.text)}</textarea>
