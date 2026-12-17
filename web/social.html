@@ -45,6 +45,14 @@
   #ttWrap .ttl { font-weight:700; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mute); }
   #ytWrap { display:flex; flex-direction:column; gap:12px; }
   input#yttitle { width:100%; box-sizing:border-box; }
+  /* date shown the European way (ΗΗ/ΜΜ/ΕΕΕΕ) and time in 24 h; the browser's own picker stays behind the calendar button */
+  .dt { position:relative; display:flex; }
+  .dt #dateTxt { flex:1; min-width:0; padding-right:44px !important; }
+  .dt .pick { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:36px; height:36px; border:0; border-radius:9px; background:transparent; color:var(--mute); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .dt .pick:hover { background:var(--panel-3); color:var(--txt); }
+  .dt .pick svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
+  .dt #date { position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0 !important; padding:0 !important; }
+  input.bad { border-color:#C42020 !important; }
   textarea#ytdesc { width:100%; min-height:120px; resize:vertical; }
   .count.over { color:#ff8a8a; }
   .count { font-size:12px; color:var(--mute-2); text-align:right; margin-top:-8px; font-variant-numeric:tabular-nums; }
@@ -282,8 +290,11 @@ function showComposer() {
         <option value="now" selected>Τώρα</option><option value="scheduled">Προγραμματισμένο</option><option value="draft">Προσχέδιο</option></select>
       <div class="segnote" id="segNote"></div>
       <div class="row" id="when">
-        <div class="fld"><label class="h" for="date">Ημερομηνία</label><input type="date" id="date"></div>
-        <div class="fld"><label class="h" for="time">Ώρα</label><input type="time" id="time"></div>
+        <div class="fld"><label class="h" for="dateTxt">Ημερομηνία</label>
+          <div class="dt"><input type="text" id="dateTxt" inputmode="numeric" maxlength="10" placeholder="ΗΗ/ΜΜ/ΕΕΕΕ" autocomplete="off">
+            <button type="button" class="pick" id="datePick" title="Άνοιξε ημερολόγιο"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+            <input type="date" id="date" tabindex="-1" aria-hidden="true"></div></div>
+        <div class="fld"><label class="h" for="time">Ώρα</label><input type="text" id="time" inputmode="numeric" maxlength="5" placeholder="ΩΩ:ΛΛ" autocomplete="off"></div>
       </div>
       <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Δημοσίευσε τώρα</button>
       <button class="sec cancel" id="cancel" hidden title="Σταματάει ό,τι δεν έχει βγει ακόμα και σβήνει τα posts και τα αρχεία του">✕ Ακύρωση</button>
@@ -308,7 +319,13 @@ function showComposer() {
   </section>`;
   const w = new Date(Date.now() + 3600e3); w.setMinutes(w.getMinutes() < 30 ? 30 : 60, 0, 0);
   const pad = n => String(n).padStart(2, "0");
-  $("date").value = `${w.getFullYear()}-${pad(w.getMonth() + 1)}-${pad(w.getDate())}`; $("time").value = `${pad(w.getHours())}:${pad(w.getMinutes())}`;
+  setDate(`${w.getFullYear()}-${pad(w.getMonth() + 1)}-${pad(w.getDate())}`); $("time").value = `${pad(w.getHours())}:${pad(w.getMinutes())}`;
+  $("dateTxt").oninput = () => { const iso = parseDate($("dateTxt").value); $("date").value = iso || ""; $("dateTxt").classList.toggle("bad", !iso && $("dateTxt").value.length >= 8); };
+  $("dateTxt").onblur = () => { const iso = parseDate($("dateTxt").value); if (iso) setDate(iso); };
+  $("date").onchange = () => setDate($("date").value);
+  $("datePick").onclick = () => { try { $("date").showPicker(); } catch { $("date").focus(); } };
+  $("time").oninput = () => $("time").classList.remove("bad");
+  $("time").onblur = () => { const t = parseTime($("time").value); if (t) $("time").value = t; $("time").classList.toggle("bad", !t && !!$("time").value); };
   const drop = $("drop"), mat = $("matP");
   drop.onclick = () => $("file").click();
   $("file").onchange = e => { add(e.target.files); e.target.value = ""; };
@@ -681,7 +698,7 @@ function drawCalDetail(groups, byDay) {
       ${list.length ? list.flatMap(x => x.posts).map(postRow).join("") : '<div class="hint">Τίποτα αυτή τη μέρα.</div>'}
       ${future ? `<button class="sec" id="calPlan">＋ Προγραμμάτισε post για ${ds.split("-").reverse().join("/")}</button>` : ""}`;
     if (future) $("calPlan").onclick = () => {
-      $("pstatus").value = "scheduled"; $("pstatus").onchange(); $("date").value = ds;
+      $("pstatus").value = "scheduled"; $("pstatus").onchange(); setDate(ds);
       window.scrollTo({ top: 0, behavior: "smooth" }); Studio.toast(`Ημερομηνία ${ds.split("-").reverse().join("/")}: διάλεξε ώρα, γράψε και πάτα «Προγραμμάτισε».`);
     };
   } else { det.hidden = true; det.innerHTML = ""; return; }
@@ -746,6 +763,21 @@ function jobUI(running) {
   $("send").disabled = running || (!job && !!ttProblem()); $("cancel").hidden = !job;
   $("send").lastChild.textContent = job && !running ? " Συνέχισε τη δημοσίευση" : $("pstatus").value === "now" ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
 }
+// ---------- date ΗΗ/ΜΜ/ΕΕΕΕ, time 24 h (the hidden #date keeps the ISO value the rest of the page uses) ----------
+function parseDate(v) {
+  const m = String(v).trim().match(/^(\d{1,2})[\/.\-\s](\d{1,2})(?:[\/.\-\s](\d{2}|\d{4}))?$/); if (!m) return "";
+  const y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : new Date().getFullYear(), mo = +m[2], d = +m[1];
+  const dt = new Date(y, mo - 1, d); if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+  return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+function setDate(iso) { $("date").value = iso || ""; $("dateTxt").value = iso ? iso.split("-").reverse().join("/") : ""; $("dateTxt").classList.remove("bad"); }
+function parseTime(v) {
+  const s = String(v).trim().replace(/[.,\s]/g, ":"); let h, m;
+  if (/^\d{1,2}$/.test(s)) [h, m] = [+s, 0];
+  else if (/^\d{3,4}$/.test(s)) [h, m] = [+s.slice(0, -2), +s.slice(-2)];
+  else { const x = s.match(/^(\d{1,2}):(\d{1,2})$/); if (!x) return ""; [h, m] = [+x[1], +x[2]]; }
+  return h < 24 && m < 60 ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` : "";
+}
 function paintJob() {
   const lines = Object.entries(job?.posts || {}).filter(([, p]) => p.line).map(([, p]) => p.line);
   $("res").innerHTML = lines.length ? `<ul class="res">${lines.join("")}</ul>` : "";
@@ -755,7 +787,8 @@ async function save() {
   const chosen = [...document.querySelectorAll("[data-p]:checked")].map(c => ({ platform: c.dataset.p, format: document.querySelector(`[data-f="${c.dataset.p}"]`).value }));
   const now = $("pstatus").value === "now", pad = n => String(n).padStart(2, "0"), d0 = new Date();
   const date = now ? `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}` : $("date").value;
-  const time = now ? `${pad(d0.getHours())}:${pad(d0.getMinutes())}` : $("time").value;
+  const time = now ? `${pad(d0.getHours())}:${pad(d0.getMinutes())}` : parseTime($("time").value);
+  if (!now && (!date || !time)) { msg.className = "status err"; msg.textContent = !date ? "Γράψε ημερομηνία σαν 25/12/2026." : "Γράψε ώρα σαν 18:30."; return; }
   const caption = $("caption").value.trim();
   if (!chosen.length) { msg.className = "status err"; msg.textContent = "Διάλεξε τουλάχιστον ένα κανάλι."; return; }
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
