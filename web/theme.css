@@ -222,3 +222,9 @@ canvas, video { box-shadow: none; }
 @media (max-width: 1100px) { .side .acct .nm, .side .acct button span { display: none; } .side .acct button { width: 36px; padding: 0; justify-content: center; } }
 @media (max-width: 900px) { .side .acct { margin-left: 4px; padding-left: 8px; } .side .acct .av { display: none; } }
 [data-page=social] #who { display: none !important; }   /* the name and logout are in the top bar now */
+
+/* the page does not shift sideways when it gets or loses a scrollbar (e.g. switching tabs on Social) */
+html { scrollbar-gutter: stable; }
+/* tabs: no black focus frame after a click, a red ring only for keyboard use */
+.views button:focus { outline: none; }
+.views button:focus-visible { box-shadow: 0 0 0 2px var(--red); }
