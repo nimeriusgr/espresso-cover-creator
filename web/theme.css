@@ -228,3 +228,9 @@ html { scrollbar-gutter: stable; }
 /* tabs: no black focus frame after a click, a red ring only for keyboard use */
 .views button:focus { outline: none; }
 .views button:focus-visible { box-shadow: 0 0 0 2px var(--red); }
+
+/* the top bar never makes the page wider than the window: with 6 tabs it tightens step by step */
+.app { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1440px) { .side .clock { display: none !important; } .side .acct .nm { display: none; } }
+@media (max-width: 1250px) { .side .acct button span { display: none; } .side .acct button { width: 36px; padding: 0; justify-content: center; } .side a.nav { padding: 0 11px !important; } }
+@media (min-width: 901px) and (max-width: 1100px) { .side a.nav .lb { display: none !important; } .side a.nav { padding: 0 12px !important; } }

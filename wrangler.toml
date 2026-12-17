@@ -9,3 +9,7 @@ binding = "AI"
 binding = "NOTES"
 database_name = "espresso-notes"
 database_id = "18df5daa-7be7-4313-8786-9c282cd9e6af"
+
+[[r2_buckets]]
+binding = "LIBRARY"
+bucket_name = "espresso-library"

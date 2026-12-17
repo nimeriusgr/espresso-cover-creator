@@ -15,6 +15,8 @@
   .acts { display:flex; gap:8px; align-items:center; }
   .acts a, .acts button { background:#2b2b2b; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; font:600 13px system-ui, sans-serif; text-decoration:none; }
   .acts a:hover, .acts button:hover { border-color:#666; }
+  .acts a, .acts button { display:inline-flex; align-items:center; gap:8px; }
+  .acts svg { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   @media (max-width: 800px) { main.web { padding:0 12px 80px !important; } }
 </style>
 </head>
@@ -22,8 +24,8 @@
 <div class="app"><aside class="side" id="side"></aside>
 <div class="content">
 <div class="topbar"><div><h1>Voiceover</h1><p>Το Magnific μέσα στο Studio. Αν σου ζητήσει σύνδεση και δεν σε κρατάει συνδεδεμένο, άνοιξέ το σε νέα καρτέλα.</p></div>
-  <div class="acts"><button id="reload" title="Ξαναφόρτωσε τη σελίδα του Magnific">↻ Ανανέωση</button>
-    <a id="ext" href="https://www.magnific.com/app/voiceover-generator" target="_blank" rel="noopener">Νέα καρτέλα ↗</a></div></div>
+  <div class="acts"><button id="reload" title="Ξαναφόρτωσε τη σελίδα του Magnific"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Ανανέωση</button>
+    <a id="ext" href="https://www.magnific.com/app/voiceover-generator" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Νέα καρτέλα</a></div></div>
 <main class="web">
   <div class="frame"><iframe id="web" src="https://www.magnific.com/app/voiceover-generator" title="Magnific Voiceover"
     allow="clipboard-read; clipboard-write; microphone; autoplay; fullscreen; downloads"></iframe></div>

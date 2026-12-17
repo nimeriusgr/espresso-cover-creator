@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Βιβλιοθήκη · ESPRESSO STUDIO</title>
+<link rel="icon" href="e-box.png">
+<style>
+  main { display:flex; flex-direction:column; gap:18px; }
+  .bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .views { display:flex; gap:6px; padding:5px; background:var(--panel-3); border-radius:14px; max-width:100%; overflow-x:auto; }
+  .views button { height:40px; display:inline-flex; align-items:center; gap:7px; padding:0 15px; border:0; border-radius:10px; background:transparent; color:var(--mute); font:inherit; font-size:13.5px; font-weight:650; cursor:pointer; white-space:nowrap; }
+  .views button:hover { color:var(--txt); }
+  .views button.on { background:#fff; color:var(--txt); box-shadow:0 1px 3px rgba(24,22,20,.12); }
+  .views button:focus { outline:none; } .views button:focus-visible { box-shadow:0 0 0 2px var(--red); }
+  .views .n { font-size:12px; color:var(--mute-2); font-weight:600; }
+  .bar input[type=search] { height:44px; width:min(320px, 100%); padding:0 14px !important; border-radius:12px !important; margin-left:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:16px; }
+  .it { background:#fff; border-radius:18px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; border:1px solid var(--line); }
+  .it .pv { position:relative; aspect-ratio:4 / 3; background:#EEECE7 center / contain no-repeat; cursor:zoom-in; display:flex; align-items:center; justify-content:center; color:var(--mute-2); }
+  .it .pv.dark { background-color:#17161A; }
+  .it .pv .big { font-size:34px; opacity:.55; }
+  .it .pv .dur { position:absolute; right:8px; bottom:8px; background:rgba(0,0,0,.7); color:#fff; font-size:11.5px; font-weight:700; padding:2px 7px; border-radius:6px; }
+  .it .pv .play { position:absolute; width:44px; height:44px; border-radius:50%; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; }
+  .it .pv .play::after { content:""; border-left:14px solid #fff; border-top:9px solid transparent; border-bottom:9px solid transparent; margin-left:4px; }
+  .it .bd { padding:10px 12px 8px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .it .nm { font-weight:650; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:text; border-radius:6px; }
+  .it .nm:hover { background:var(--bg); }
+  .it input.nm-ed { height:30px; padding:0 8px !important; font-size:14px !important; border-radius:8px !important; }
+  .it .mt { font-size:12px; color:var(--mute-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .it .ft { display:flex; align-items:center; gap:4px; padding:0 8px 8px; }
+  .it .ft select { height:32px !important; padding:0 8px !important; font-size:12.5px !important; border-radius:9px !important; margin-right:auto; max-width:120px; }
+  .ib { width:32px; height:32px; flex:none; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid transparent; background:transparent; color:var(--mute); cursor:pointer; padding:0; text-decoration:none; }
+  .ib:hover { background:var(--bg); color:var(--txt); }
+  .ib.sure { background:var(--red); color:#fff; width:auto; padding:0 10px; font-size:12.5px; font-weight:700; }
+  .ib svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .empty { color:var(--mute-2); text-align:center; padding:50px 10px; grid-column:1/-1; }
+  .ups { display:flex; flex-direction:column; gap:8px; }
+  .up { display:grid; grid-template-columns:1fr 200px auto; gap:12px; align-items:center; background:#fff; border-radius:12px; padding:10px 14px; box-shadow:var(--shadow); font-size:13px; }
+  .up progress { width:100%; }
+  .up .st { font-size:12px; color:var(--mute); white-space:nowrap; }
+  .up .st.err { color:#BC1B1B; }
+  .dropall { position:fixed; inset:0; z-index:60; background:rgba(227,18,27,.08); border:3px dashed var(--red); display:none; align-items:center; justify-content:center; font:800 26px "AvertaUI", var(--font); color:var(--red); pointer-events:none; }
+  body.dragging .dropall { display:flex; }
+  .lbox { position:fixed; inset:0; z-index:70; background:rgba(14,14,16,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:30px; }
+  .lbox[hidden] { display:none; }
+  .lbox img, .lbox video { max-width:92vw; max-height:78vh; border-radius:12px !important; background:#000; }
+  .lbox audio { width:min(520px, 90vw); }
+  .lbox .cap { color:#fff; font-weight:650; display:flex; gap:12px; align-items:center; }
+  .lbox .cap a { color:#fff; }
+  .lbox .close { position:absolute; top:18px; right:22px; width:44px; height:44px; border-radius:50%; border:0; background:rgba(255,255,255,.12); color:#fff; font-size:22px; cursor:pointer; }
+  .login { max-width:420px; display:flex; flex-direction:column; gap:14px; }
+  .login h2 { margin:0; font-size:20px; }
+  .login input { width:100%; height:44px; padding:0 12px !important; }
+  .err { color:#BC1B1B; font-size:13px; min-height:18px; }
+  @media (max-width: 700px) { .up { grid-template-columns:1fr; } .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; } }
+</style>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body data-page="library">
+<div class="app"><aside class="side" id="side"></aside>
+<div class="content">
+<div class="topbar"><div><h1>Βιβλιοθήκη</h1><p>Τα κοινά αρχεία της ομάδας: logos, outros, φωτογραφίες, βίντεο, ήχοι. Τα βλέπουν όλοι όσοι μπαίνουν στο Studio.</p></div>
+  <div class="actions" id="acts" hidden><button class="main" id="upBtn" style="height:44px">＋ Ανέβασε αρχεία</button></div></div>
+<main id="main"><p class="hint">Φόρτωση…</p></main>
+</div></div>
+<input type="file" id="file" multiple>
+<div class="dropall">Άφησέ τα εδώ για να ανέβουν στη Βιβλιοθήκη</div>
+<div class="lbox" id="lb" hidden></div>
+<script src="studio.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const KINDS = [["logo", "Logos"], ["outro", "Outros"], ["photo", "Φωτογραφίες"], ["video", "Βίντεο"], ["audio", "Ήχοι"], ["other", "Άλλα"]];
+const KIND1 = { logo: "Logo", outro: "Outro", photo: "Φωτογραφία", video: "Βίντεο", audio: "Ήχος", other: "Άλλο" };
+const MAX = 100 * 1024 * 1024;
+let items = [], view = localStorage.getItem("libView") || "all", q = "";
+const IC = {
+  dl: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>',
+  social: '<svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+};
+
+async function api(path = "", opt = {}) {
+  const r = await fetch("/api/library" + (path ? "/" + path : ""), opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || "Κάτι πήγε στραβά."), { status: r.status });
+  return j;
+}
+const fileUrl = (it, dl) => `/api/library/${it.id}/file${dl ? "?dl=1" : ""}`;
+const sizeTxt = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+const durTxt = s => s == null ? "" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const dateTxt = iso => new Date(iso).toLocaleDateString("el-GR", { day:"numeric", month:"short", year:"numeric", timeZone:"Europe/Athens" });
+
+// ---------- login (the same as the Social page) ----------
+function showLogin(msg = "") {
+  $("acts").hidden = true;
+  $("main").innerHTML = `<form class="panel login" id="lf"><h2>Σύνδεση</h2>
+    <p class="hint" style="margin-top:-6px">Με το ίδιο email και κωδικό που μπαίνεις στο Social.</p>
+    <input id="em" type="text" autocomplete="username" placeholder="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Κωδικός">
+    <button class="main" type="submit">Σύνδεση</button><div class="err" id="lm">${esc(msg)}</div></form>`;
+  $("lf").onsubmit = async e => {
+    e.preventDefault(); $("lm").textContent = "";
+    const r = await fetch("/api/social/login", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ email:$("em").value.trim(), password:$("pw").value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $("lm").textContent = j.error || "Λάθος στοιχεία."; return; }
+    load();
+  };
+}
+
+// ---------- page ----------
+function shell() {
+  $("acts").hidden = false;
+  $("main").innerHTML = `
+    <div class="bar"><nav class="views" id="views"></nav><input type="search" id="q" placeholder="Αναζήτηση με όνομα…"></div>
+    <div class="ups" id="ups"></div>
+    <div class="grid" id="grid"></div>`;
+  $("views").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; view = b.dataset.v; localStorage.setItem("libView", view); draw(); };
+  $("q").oninput = () => { q = $("q").value.trim().toLowerCase(); draw(); };
+}
+function draw() {
+  const count = k => items.filter(i => k === "all" || i.kind === k).length;
+  $("views").innerHTML = [["all", "Όλα"], ...KINDS].map(([k, t]) => `<button type="button" data-v="${k}" class="${view === k ? "on" : ""}">${t} <span class="n">${count(k) || ""}</span></button>`).join("");
+  const list = items.filter(i => (view === "all" || i.kind === view) && (!q || i.name.toLowerCase().includes(q)));
+  $("grid").innerHTML = list.length ? list.map(card).join("")
+    : `<div class="empty">${items.length ? "Τίποτα εδώ." : "Η Βιβλιοθήκη είναι άδεια. Σύρε αρχεία οπουδήποτε στη σελίδα ή πάτα «Ανέβασε αρχεία»."}</div>`;
+}
+function card(it) {
+  const media = it.mime.split("/")[0];
+  const bg = it.thumb ? `style="background-image:url('/api/library/${it.id}/thumb')"` : "";
+  const inner = !it.thumb ? `<span class="big">${media === "audio" ? "♪" : media === "video" ? "▶" : "📄"}</span>` : media === "video" ? '<span class="play"></span>' : "";
+  const dims = it.width && it.height ? `${it.width}×${it.height} · ` : "";
+  return `<article class="it" data-id="${it.id}">
+    <div class="pv${it.kind === "logo" ? "" : media === "video" ? " dark" : ""}" ${bg} data-open title="Άνοιγμα">${inner}${it.duration ? `<span class="dur">${durTxt(it.duration)}</span>` : ""}</div>
+    <div class="bd"><div class="nm" data-ren title="Κλικ για αλλαγή ονόματος">${esc(it.name)}</div>
+      <div class="mt" title="Ανέβηκε από ${esc(it.by)} · ${dateTxt(it.at)}">${dims}${sizeTxt(it.size)} · ${esc(it.by)} · ${dateTxt(it.at)}</div></div>
+    <div class="ft"><select data-kind title="Κατηγορία">${KINDS.map(([k]) => `<option value="${k}"${k === it.kind ? " selected" : ""}>${KIND1[k]}</option>`).join("")}</select>
+      ${["image", "video"].includes(media) ? `<button class="ib" data-a="social" title="Στείλε στο Social">${IC.social}</button>` : ""}
+      <a class="ib" href="${fileUrl(it, true)}" title="Κατέβασε">${IC.dl}</a>
+      <button class="ib" data-a="del" title="Διαγραφή">${IC.del}</button></div>
+  </article>`;
+}
+
+// ---------- upload: a preview picture is made here, then the file goes up with a progress bar ----------
+function guessKind(f) {
+  if (/logo/i.test(f.name)) return "logo";
+  if (/outro|intro|ending/i.test(f.name)) return "outro";
+  const t = f.type.split("/")[0];
+  return t === "image" ? "photo" : t === "video" ? "video" : t === "audio" ? "audio" : "other";
+}
+async function preview(f) {
+  const t = f.type.split("/")[0], info = {};
+  const shot = (src, w, h) => { const k = Math.min(1, 480 / Math.max(w, h)), c = document.createElement("canvas");
+    c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext("2d");
+    if (f.type === "image/png" || f.type === "image/svg+xml") { /* keep logos' transparency readable on the light card */ } else { x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height); }
+    x.drawImage(src, 0, 0, c.width, c.height);
+    return new Promise(r => c.toBlob(r, f.type === "image/png" ? "image/png" : "image/jpeg", 0.82)); };
+  try {
+    if (t === "image") {
+      const url = URL.createObjectURL(f), img = new Image(); img.src = url; await img.decode();
+      info.width = img.naturalWidth; info.height = img.naturalHeight; info.thumb = await shot(img, img.naturalWidth || 480, img.naturalHeight || 480); URL.revokeObjectURL(url);
+    } else if (t === "video" || t === "audio") {
+      const url = URL.createObjectURL(f), v = document.createElement(t); v.preload = "metadata"; v.muted = true; v.src = url;
+      await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; setTimeout(no, 15000); });
+      info.duration = isFinite(v.duration) ? +v.duration.toFixed(2) : null;
+      if (t === "video") {
+        info.width = v.videoWidth; info.height = v.videoHeight;
+        v.currentTime = Math.min(1, (v.duration || 2) / 3);
+        await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 8000); });
+        info.thumb = await shot(v, v.videoWidth, v.videoHeight);
+      }
+      URL.revokeObjectURL(url);
+    }
+  } catch { /* no preview: the card shows an icon */ }
+  return info;
+}
+async function upload(files) {
+  for (const f of files) {
+    const row = document.createElement("div"); row.className = "up";
+    row.innerHTML = `<span>${esc(f.name)}</span><progress max="1" value="0"></progress><span class="st">Ετοιμάζεται…</span>`;
+    $("ups").appendChild(row);
+    const st = row.querySelector(".st"), pr = row.querySelector("progress");
+    if (f.size > MAX) { st.textContent = "Πάνω από 100 MB, δεν ανεβαίνει."; st.classList.add("err"); continue; }
+    const info = await preview(f), fd = new FormData();
+    fd.append("file", f, f.name); fd.append("name", f.name.replace(/\.[^.]+$/, "")); fd.append("kind", guessKind(f));
+    for (const k of ["width", "height", "duration"]) if (info[k] != null) fd.append(k, info[k]);
+    if (info.thumb) fd.append("thumb", info.thumb, "thumb.jpg");
+    try {
+      const j = await new Promise((ok, no) => {
+        const x = new XMLHttpRequest(); x.open("POST", "/api/library");
+        x.upload.onprogress = e => { if (e.lengthComputable) { pr.value = e.loaded / e.total; st.textContent = `${Math.round(e.loaded / e.total * 100)}%`; } };
+        x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch {} x.status < 300 ? ok(r) : no(new Error(r.error || `Σφάλμα ${x.status}`)); };
+        x.onerror = () => no(new Error("Χάθηκε η σύνδεση.")); x.send(fd);
+      });
+      items.unshift(j.item); pr.value = 1; st.textContent = "✓ Ανέβηκε"; draw(); setTimeout(() => row.remove(), 2500);
+    } catch (e) { st.textContent = e.message; st.classList.add("err"); }
+  }
+}
+$("file").onchange = () => { upload([...$("file").files]); $("file").value = ""; };
+$("upBtn").onclick = () => $("file").click();
+let dragN = 0;
+addEventListener("dragenter", e => { if ($("grid") && e.dataTransfer?.types?.includes("Files")) { dragN++; document.body.classList.add("dragging"); } });
+addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", e => { if ($("grid")) e.preventDefault(); });
+addEventListener("drop", e => { if (!$("grid")) return; e.preventDefault(); dragN = 0; document.body.classList.remove("dragging"); if (e.dataTransfer.files.length) upload([...e.dataTransfer.files]); });
+
+// ---------- card actions ----------
+document.addEventListener("click", async e => {
+  const card = e.target.closest(".it"); if (!card) return;
+  const it = items.find(x => x.id === card.dataset.id); if (!it) return;
+  if (e.target.closest("[data-open]")) return openLb(it);
+  if (e.target.closest("[data-ren]")) {
+    const el = e.target.closest("[data-ren]"), inp = document.createElement("input");
+    inp.type = "text"; inp.className = "nm-ed"; inp.value = it.name; el.replaceWith(inp); inp.focus(); inp.select();
+    const done = async save => { inp.onblur = null; if (save && inp.value.trim() && inp.value.trim() !== it.name) {
+        try { const j = await api(it.id, { method:"PATCH", headers:{ "content-type":"application/json" }, body: JSON.stringify({ name: inp.value }) }); Object.assign(it, j.item); } catch (err) { Studio.toast(err.message); } }
+      draw(); };
+    inp.onblur = () => done(true);
+    inp.onkeydown = ev => { if (ev.key === "Enter") inp.blur(); if (ev.key === "Escape") done(false); };
+    return;
+  }
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  if (b.dataset.a === "social") {
+    b.disabled = true; Studio.toast("Παίρνω το αρχείο…");
+    try { const blob = await (await fetch(fileUrl(it))).blob(); const ext = (it.mime.split("/")[1] || "").replace("jpeg", "jpg").replace("quicktime", "mov");
+      await Studio.sendToSocial([{ blob, name: `${it.name}.${ext}` }]); } catch { Studio.toast("Δεν έγινε. Δοκίμασε ξανά."); b.disabled = false; }
+  } else if (b.dataset.a === "del") {
+    // first click asks, second click deletes (for everyone: the library is shared)
+    if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Σβήσ' το"; setTimeout(() => { if (b.isConnected) { b.classList.remove("sure"); b.innerHTML = IC.del; } }, 3000); return; }
+    try { await api(it.id, { method:"DELETE" }); items = items.filter(x => x.id !== it.id); draw(); Studio.toast("Σβήστηκε από τη Βιβλιοθήκη."); } catch (err) { Studio.toast(err.message); }
+  }
+});
+document.addEventListener("change", async e => {
+  const sel = e.target.closest("[data-kind]"); if (!sel) return;
+  const it = items.find(x => x.id === sel.closest(".it").dataset.id);
+  try { const j = await api(it.id, { method:"PATCH", headers:{ "content-type":"application/json" }, body: JSON.stringify({ kind: sel.value }) }); Object.assign(it, j.item); draw(); }
+  catch (err) { Studio.toast(err.message); }
+});
+
+// ---------- full view ----------
+function openLb(it) {
+  const t = it.mime.split("/")[0], src = fileUrl(it);
+  const media = t === "image" ? `<img src="${src}" alt="">` : t === "video" ? `<video src="${src}" controls autoplay playsinline></video>`
+    : t === "audio" ? `<audio src="${src}" controls autoplay></audio>` : `<p style="color:#fff">Δεν γίνεται προβολή αυτού του αρχείου εδώ.</p>`;
+  $("lb").innerHTML = `<button class="close" title="Κλείσιμο (Esc)">×</button>${media}<div class="cap">${esc(it.name)} · <a href="${fileUrl(it, true)}">Κατέβασε</a></div>`;
+  $("lb").hidden = false;
+}
+const closeLb = () => { $("lb").hidden = true; $("lb").innerHTML = ""; };
+$("lb").onclick = e => { if (e.target === $("lb") || e.target.closest(".close")) closeLb(); };
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("lb").hidden) closeLb(); });
+
+async function load() {
+  try { const j = await api(); items = j.items; if (!$("grid")) shell(); draw(); }
+  catch (e) { if (e.status === 401) showLogin(); else $("main").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+load();
+</script>
+</body>
+</html>
