@@ -118,6 +118,19 @@
   .upi .sts button.mini { margin:0; }
   /* calendar */
   .calp { grid-column:1/-1; }
+  /* view tabs */
+  .views { grid-column:1/-1; display:flex; gap:6px; padding:5px; background:var(--panel-3); border-radius:14px; width:max-content; max-width:100%; overflow-x:auto; }
+  .views button { height:42px; display:inline-flex; align-items:center; gap:8px; padding:0 18px; border:0; border-radius:10px; background:transparent; color:var(--mute); font:inherit; font-size:14px; font-weight:650; cursor:pointer; white-space:nowrap; }
+  .views button svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .views button:hover { color:var(--txt); }
+  .views button.on { background:#fff; color:var(--txt); box-shadow:0 1px 3px rgba(24,22,20,.12); }
+  .views button.on svg { stroke:var(--red); }
+  .views .n { min-width:22px; height:22px; padding:0 6px; border-radius:99px; background:var(--red); color:#fff; font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
+  .views .n:empty { display:none; }
+  #main[data-v="new"] > [data-view]:not([data-view="new"]), #main[data-v="list"] > [data-view]:not([data-view="list"]), #main[data-v="cal"] > [data-view]:not([data-view="cal"]) { display:none !important; }
+  .vlist { grid-column:1/-1; max-width:980px; width:100%; }
+  .vlist .up { max-height:none; }
+  .pv { max-width:340px; width:100%; margin:0 auto; }
   .calh { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
   .calnav { display:flex; align-items:center; gap:8px; } .calnav b { min-width:150px; text-align:center; font-size:15px; }
   .calnav button { padding:5px 11px; }
@@ -263,7 +276,12 @@ function showLogin(msg = "") {
 // ---------------- composer ----------------
 function showComposer() {
   $("main").innerHTML = `
-  <div class="col">
+  <nav class="views" id="views" role="tablist">
+    <button type="button" data-tab="new"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Νέο post</button>
+    <button type="button" data-tab="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Επόμενα posts<span class="n" id="upN"></span></button>
+    <button type="button" data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Ημερολόγιο</button>
+  </nav>
+  <div class="col" data-view="new">
     <section class="panel step" id="matP">
       <div class="sh"><span class="num">1</span><div><b>Υλικό</b><small>Φωτογραφίες, βίντεο ή ένα άρθρο του espressonews.gr</small></div></div>
       <div class="art"><input type="url" id="artUrl" placeholder="Link άρθρου: φέρνει τίτλο, κείμενο και φωτογραφία"><button class="sec" id="artGo">Φέρε</button></div>
@@ -295,7 +313,7 @@ function showComposer() {
       </div>
     </section>
   </div>
-  <div class="col">
+  <div class="col" data-view="new">
     <section class="panel step">
       <div class="sh"><span class="num">3</span><div><b>Πού και πότε</b><small>Κανάλια Espresso</small></div></div>
       <div class="plats" id="plats"></div>
@@ -321,12 +339,12 @@ function showComposer() {
       <div class="pv"><div class="pvh"><img src="e-box.png" alt="">espressonewsgr</div><div class="pvm" id="pvMedia">Η πρώτη φωτογραφία θα φανεί εδώ</div>
         <div class="pvc" id="pvCap"><b>espressonewsgr</b><span class="hint">Το κείμενο θα φανεί εδώ</span></div></div>
     </section>
-    <section class="panel">
-      <div class="uph"><label class="h">Επόμενα posts</label><button class="lnk" id="toCal">Ημερολόγιο ↓</button></div>
-      <div class="up" id="up"></div>
-    </section>
   </div>
-  <section class="panel calp" id="calP">
+  <section class="panel vlist" data-view="list">
+    <div class="uph"><label class="h">Επόμενα posts</label><button class="lnk" id="toCal">Δες τα στο ημερολόγιο →</button></div>
+    <div class="up" id="up"></div>
+  </section>
+  <section class="panel calp" id="calP" data-view="cal">
     <div class="calh"><label class="h">Ημερολόγιο</label>
       <div class="calnav"><button class="sec sq" id="calPrev" title="Προηγούμενος μήνας">‹</button><b id="calTitle"></b><button class="sec sq" id="calNext" title="Επόμενος μήνας">›</button><button class="sec" id="calToday">Σήμερα</button></div>
       <div class="legend"><span class="st scheduled">Προγραμματισμένο</span><span class="st published">Βγήκε</span><span class="st other">Σε εξέλιξη</span><span class="st draft">Προσχέδιο</span><span class="st failed">Απέτυχε</span></div></div>
@@ -381,7 +399,9 @@ function showComposer() {
   $("artGo").onclick = fetchArticle;
   $("artUrl").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); fetchArticle(); } };
   $("artUrl").onpaste = () => setTimeout(fetchArticle, 0);
-  $("toCal").onclick = () => $("calP").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("toCal").onclick = () => setView("cal");
+  $("views").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) setView(b.dataset.tab); };
+  setView(localStorage.getItem("socialView") || "new");
   $("calPrev").onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); calSel = null; drawCal(); };
   $("calNext").onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); calSel = null; drawCal(); };
   $("calToday").onclick = () => { calMonth = null; calSel = { day: ymd(new Date()) }; drawCal(); };
@@ -609,12 +629,21 @@ function postRow(p) {
       ${p.status === "failed" && p.error ? `<div class="err" title="${esc(p.error)}">${esc(p.error)}</div>` : ""}</div>
     <div class="sts"><span class="st ${stCls(p.status)}">${STATUS_NAMES[p.status] || esc(p.status)}</span>${p.remoteUrl ? `<a class="lnk" href="${esc(p.remoteUrl)}" target="_blank" rel="noopener">άνοιγμα</a>` : ""}${retryBtn(p)}</div></div>`;
 }
+// the page has three views (tabs), so nothing needs scrolling to the bottom: new post / next posts / calendar
+function setView(v) {
+  if (!["new", "list", "cal"].includes(v)) v = "new";
+  $("main").dataset.v = v; localStorage.setItem("socialView", v);
+  document.querySelectorAll("#views [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === v));
+  window.scrollTo({ top: 0 });
+}
 function drawUpcoming() {
   const box = $("up"); if (!box || !client) return;
   const today = ymd(new Date()), recent = ymd(new Date(Date.now() - 3 * 864e5));
   // from today on, plus what failed in the last 3 days (so it can be tried again)
   const list = myPosts().filter(p => p.date >= today || (p.status === "failed" && p.date >= recent))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 40);
+  const n = list.filter(p => ["scheduled", "draft"].includes(p.status) || p.status === "failed").length;
+  if ($("upN")) $("upN").textContent = n || "";
   box.innerHTML = list.length ? list.map(postRow).join("") : '<div class="empty-files">Δεν υπάρχουν προγραμματισμένα posts.</div>';
 }
 
@@ -714,8 +743,7 @@ function drawCalDetail(groups, byDay) {
       ${list.length ? list.flatMap(x => x.posts).map(postRow).join("") : '<div class="hint">Τίποτα αυτή τη μέρα.</div>'}
       ${future ? `<button class="sec" id="calPlan">＋ Προγραμμάτισε post για ${ds.split("-").reverse().join("/")}</button>` : ""}`;
     if (future) $("calPlan").onclick = () => {
-      $("pstatus").value = "scheduled"; $("pstatus").onchange(); setDate(ds);
-      window.scrollTo({ top: 0, behavior: "smooth" }); Studio.toast(`Ημερομηνία ${ds.split("-").reverse().join("/")}: διάλεξε ώρα, γράψε και πάτα «Προγραμμάτισε».`);
+      $("pstatus").value = "scheduled"; $("pstatus").onchange(); setDate(ds); setView("new"); Studio.toast(`Ημερομηνία ${ds.split("-").reverse().join("/")}: διάλεξε ώρα, γράψε και πάτα «Προγραμμάτισε».`);
     };
   } else { det.hidden = true; det.innerHTML = ""; return; }
   $("calX").onclick = () => { calSel = null; drawCal(); };
