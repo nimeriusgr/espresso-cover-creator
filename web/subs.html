@@ -115,6 +115,7 @@
   .stage { background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line); border-radius:16px; padding:14px; }
 </style>
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body data-page="subs">
 <div class="app"><aside class="side" id="side"></aside>
@@ -205,7 +206,7 @@ const fmtShort = t => { const m = Math.floor(t / 60), s = Math.round(t % 60); re
 async function pick(f) {
   if (!f) return;
   const my = ++pickId;
-  const fail = msg => { if (my === pickId) { $("info").innerHTML = `<span style="color:#ff8a8a">${msg}</span>`; $("go").disabled = true; } };
+  const fail = msg => { if (my === pickId) { $("info").innerHTML = `<span style="color:#C42020">${msg}</span>`; $("go").disabled = true; } };
   if (!(f.type.startsWith("video/") || /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name))) { fail(`Το «${esc(f.name)}» δεν είναι βίντεο.`); return; }
   $("info").textContent = `Φόρτωση «${f.name}»…`;
   const url = URL.createObjectURL(f);
@@ -443,7 +444,7 @@ async function transcribe() {
       $("spellBtn").disabled = false;
     }
     $("render").disabled = false; $("srt").disabled = false;
-  } catch (e) { st.innerHTML = `<span style="color:#ff8a8a">${esc(e.message)}</span>`; }
+  } catch (e) { st.innerHTML = `<span style="color:#C42020">${esc(e.message)}</span>`; }
   prog.hidden = true; go.disabled = false;
 }
 $("go").onclick = transcribe;

@@ -176,6 +176,7 @@
   .cal .chip { padding:5px 7px; }
 </style>
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body data-page="social">
 <div class="app"><aside class="side" id="side"></aside>
@@ -282,6 +283,11 @@ function showComposer() {
       <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Δημοσίευσε τώρα</button>
       <button class="sec cancel" id="cancel" hidden title="Σταματάει ό,τι δεν έχει βγει ακόμα και σβήνει τα posts και τα αρχεία του">✕ Ακύρωση</button>
       <div class="status" id="status"></div><div id="res"></div>
+    </section>
+    <section class="panel">
+      <label class="h">Προεπισκόπηση · Instagram</label>
+      <div class="pv"><div class="pvh"><img src="e-box.png" alt="">espressonewsgr</div><div class="pvm" id="pvMedia">Η πρώτη φωτογραφία θα φανεί εδώ</div>
+        <div class="pvc" id="pvCap"><b>espressonewsgr</b><span class="hint">Το κείμενο θα φανεί εδώ</span></div></div>
     </section>
     <section class="panel">
       <div class="uph"><label class="h">Επόμενα posts</label><button class="lnk" id="toCal">Ημερολόγιο ↓</button></div>
@@ -909,6 +915,16 @@ const saveDraft = () => Studio.saveDraft({ files: files.map(f => ({ blob: f.blob
   await boot();
   if (draftNote && $("files")) Studio.toast(draftNote);
 })();
+</script>
+<script>
+// the Instagram preview card follows the text and the first file
+setInterval(() => {
+  const cap = document.getElementById("caption"), m = document.getElementById("pvMedia"), c = document.getElementById("pvCap"); if (!cap || !m) return;
+  const t = cap.value.trim(), f = files[0];
+  c.innerHTML = `<b>espressonewsgr</b>${t ? esc(t) : '<span class="hint">Το κείμενο θα φανεί εδώ</span>'}`;
+  const url = f && f.type.startsWith("image/") ? f.url : "";
+  if (m.dataset.u !== url) { m.dataset.u = url; m.style.backgroundImage = url ? `url("${url}")` : ""; m.textContent = url ? "" : f ? "▶ Βίντεο" : "Η πρώτη φωτογραφία θα φανεί εδώ"; }
+}, 400);
 </script>
 </body>
 </html>
