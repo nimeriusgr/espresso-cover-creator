@@ -5,6 +5,7 @@
     covers: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
     subs: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h4M14 12h4M6 16h8M16 16h2"/></svg>',
     social: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
+    notes: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/></svg>',
     voice: '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
   };
   const ITEMS = [
@@ -12,6 +13,7 @@
     ["subs", "subs.html", "Υπότιτλοι", "Whisper · SRT · burn-in"],
     ["social", "social.html", "Social", "FB · IG · TikTok · YT · X"],
     ["voice", "voice.html", "Voiceover", "Magnific · μέσα στο Studio"],
+    ["notes", "notes.html", "Σημειώσεις", "ιδέες · θέματα · links"],
   ];
   const item = ([id, href, label, sub], n) => `<a class="nav${page === id ? " on" : ""}" href="${href}" style="--n:${n}">
       <i class="no">${String(n + 1).padStart(2, "0")}</i>${I[id]}<span class="lb"><b>${label}</b><small>${sub}</small></span>${page === id ? '<em class="air">ON AIR</em>' : ""}</a>`;

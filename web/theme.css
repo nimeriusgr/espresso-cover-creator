@@ -184,3 +184,29 @@ canvas, video { box-shadow: none; }
   main { padding: 16px !important; }
 }
 [data-page=subs] .cue.spk2 { border-left: 4px solid var(--spk2) !important; }
+
+/* ---------- Υπότιτλοι: two button sizes only ----------
+   44 px for every button of the page (main, secondary, top right, player, zoom),
+   32 px for the small buttons inside each subtitle line. */
+[data-page=subs] :is(button.main, button.sec, a.dl, .topbar .actions > *) {
+  height: 44px !important; min-height: 44px; box-sizing: border-box; padding: 0 18px !important; display: inline-flex !important;
+  align-items: center; justify-content: center; gap: 8px; font-size: 14px !important; font-weight: 650 !important; border-radius: 12px !important; line-height: 1;
+}
+[data-page=subs] main > .panel > button { width: 100%; }
+[data-page=subs] #editorWrap .top button.sec { flex: 1 1 0; min-width: 0; padding: 0 10px !important; white-space: nowrap; }
+[data-page=subs] :is(#play, .tl-bar button.sec) { width: 44px; padding: 0 !important; font-size: 16px !important; flex: none; }
+[data-page=subs] .tl-bar { display: flex; align-items: center; gap: 8px; }
+[data-page=subs] .tl-bar .hint { flex: 1; }
+[data-page=subs] main select { height: 44px; padding: 0 12px !important; border-radius: 12px !important; }
+[data-page=subs] .cue .tools { gap: 6px; flex-wrap: wrap; }
+[data-page=subs] :is(.cue .tools button, .wedit button.sec, .gap .gadd, .cue .go) {
+  height: 32px !important; min-height: 32px; min-width: 32px; box-sizing: border-box; padding: 0 10px !important; display: inline-flex !important;
+  align-items: center; justify-content: center; gap: 4px; font-size: 13px !important; font-weight: 600 !important; border-radius: 9px !important; line-height: 1;
+}
+[data-page=subs] .cue .go { padding: 0 !important; border: 1px solid var(--line-2) !important; background: #fff; }
+[data-page=subs] .cue .go:hover { background: var(--bg); }
+[data-page=subs] .cue .tools button { background: #fff; color: var(--mute); border: 1px solid var(--line-2) !important; }
+[data-page=subs] .cue .tools button:hover { background: var(--bg); color: var(--txt); }
+[data-page=subs] .cue .tools button[data-a="spk"].on { background: var(--spk2); border-color: var(--spk2) !important; color: #1a1000; }
+[data-page=subs] :is(.cue input.txt, .cue input.ct, .wedit input[type=text]) { height: 32px; box-sizing: border-box; padding: 0 8px !important; border-radius: 9px !important; }
+[data-page=subs] .cue input.txt { height: 36px; font-size: 15px; }
