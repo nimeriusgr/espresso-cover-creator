@@ -48,7 +48,7 @@
 <body data-page="notes">
 <div class="app"><aside class="side" id="side"></aside>
 <div class="content">
-<div class="topbar"><div><h1>Σημειώσεις</h1><p>Ό,τι θέλετε να θυμάστε: ιδέες, θέματα, τηλέφωνα, links. Τις βλέπουν όλοι όσοι μπαίνουν στο Studio.</p></div></div>
+<div class="topbar"><div><h1>Σημειώσεις</h1><p>Ό,τι θέλεις να θυμάσαι: ιδέες, θέματα, τηλέφωνα, links. Είναι προσωπικές: τις βλέπεις μόνο εσύ.</p></div></div>
 <main id="main"><p class="hint">Φόρτωση…</p></main>
 </div></div>
 <script src="studio.js"></script>
@@ -111,13 +111,13 @@ function shell() {
 }
 
 function draw() {
-  const list = notes.filter(n => !q || n.text.toLowerCase().includes(q) || (n.createdBy || "").toLowerCase().includes(q));
+  const list = notes.filter(n => !q || n.text.toLowerCase().includes(q));
   $("cnt").textContent = notes.length ? (q ? `${list.length} από ${notes.length}` : `${notes.length} σημειώσεις`) : "";
   $("grid").classList.toggle("none", !list.length);
   $("grid").innerHTML = list.length ? list.map(n => `
     <article class="note c-${n.color}${n.pinned ? " pinned" : ""}${n.done ? " done" : ""}" data-id="${n.id}">
       <textarea rows="2" spellcheck="true">${esc(n.text)}</textarea>
-      <div class="ft"><span class="who" title="Έγραψε: ${esc(n.createdBy)} · ${new Date(n.createdAt).toLocaleString("el-GR")}">${esc(n.updatedBy || n.createdBy)} · ${ago(n.updatedAt)}</span><span class="sv"></span>
+      <div class="ft"><span class="who" title="Γράφτηκε ${new Date(n.createdAt).toLocaleString("el-GR")}">${ago(n.updatedAt)}</span><span class="sv"></span>
         <button class="ib${n.pinned ? " on" : ""}" data-a="pin" title="${n.pinned ? "Ξεκαρφίτσωσε" : "Καρφίτσωσε πάνω πάνω"}">${IC.pin}</button>
         <button class="ib${n.done ? " on" : ""}" data-a="done" title="${n.done ? "Δεν έγινε ακόμα" : "Έγινε"}">${IC.done}</button>
         <span class="cpick"><button class="ib" data-a="color" title="Χρώμα">${IC.color}</button></span>
@@ -149,7 +149,7 @@ document.addEventListener("input", e => {
   const card = t.closest(".note"), id = card.dataset.id, sv = card.querySelector(".sv");
   sv.textContent = "…"; clearTimeout(saving.get(id));
   saving.set(id, setTimeout(async () => { saving.delete(id); const n = await change(id, { text: t.value }, false); sv.textContent = n ? "✓ αποθηκεύτηκε" : "";
-    if (n) card.querySelector(".who").textContent = `${n.updatedBy} · ${ago(n.updatedAt)}`; setTimeout(() => sv.textContent = "", 1500); }, 800));
+    if (n) card.querySelector(".who").textContent = ago(n.updatedAt); setTimeout(() => sv.textContent = "", 1500); }, 800));
 });
 document.addEventListener("click", async e => {
   const card = e.target.closest(".note"); if (!card) return;
@@ -171,7 +171,7 @@ async function load() {
   try { const j = await api(); notes = j.notes; me = j.me; sort(); if (!$("grid")) shell(); draw(); }
   catch (e) { if (e.status === 401) showLogin(); else $("main").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
-// see the others' notes: refresh every 30 s while nobody is typing here
+// refresh every 30 s while nothing is being typed (the same notes open on another computer)
 setInterval(() => { if (!document.hidden && $("grid") && !saving.size && !document.activeElement.matches("textarea, input")) load(); }, 30000);
 const boot = load;
 boot();
