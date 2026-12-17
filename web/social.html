@@ -118,6 +118,62 @@
   .caldet .cap { white-space:pre-wrap; font-size:13px; color:var(--mute); max-height:160px; overflow:auto; background:var(--bg); border-radius:10px; padding:10px 12px; }
   .caldet > button.sec { align-self:flex-start; }
   @media (max-width: 800px) { .cal .tx, .cal .tm { display:none; } .cal .cd { min-height:70px; } }
+
+  /* ---------- one size for every control: 40 px fields and buttons, 48 px main button, 24 px pills ---------- */
+  main { font-size:14px; }
+  main :is(input[type=text], input[type=url], input[type=date], input[type=time], select) {
+    height:40px; box-sizing:border-box; padding:0 12px !important; font-size:14px !important; color-scheme:dark;
+    background:var(--bg) !important; color:var(--txt); border:1px solid var(--line-2) !important; border-radius:10px !important; font-family:var(--font) !important; }
+  main :is(input[type=url], input[type=date], input[type=time]):focus { outline:none; border-color:var(--red) !important; box-shadow:0 0 0 3px var(--red-soft); }
+  main button.sec { height:40px; box-sizing:border-box; padding:0 16px !important; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:13.5px !important; border-radius:10px !important; }
+  main button.sec.sq { width:40px; padding:0 !important; font-size:18px !important; }
+  main button.main { height:48px; box-sizing:border-box; padding:0 18px !important; font-size:15px !important; }
+  main textarea#caption { min-height:170px; border-radius:12px !important; }
+  .st, main button.mini { height:24px; box-sizing:border-box; display:inline-flex; align-items:center; padding:0 10px !important; font-size:11.5px !important; font-weight:700; border-radius:99px !important; line-height:1; }
+  main button.mini { background:transparent; border:1px solid rgba(255,138,138,.55); color:#ffb4b4; margin-left:6px; }
+  main button.mini:hover { background:#7a1d1d; color:#fff; }
+  .lnk { font-size:12.5px; }
+
+  /* ---------- the three steps ---------- */
+  .panel { gap:16px; }
+  .sh { display:flex; align-items:center; gap:12px; margin-bottom:2px; }
+  .sh .num { width:30px; height:30px; flex:none; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; color:#fff; background:linear-gradient(180deg, var(--red-2), var(--red)); box-shadow:0 6px 16px -8px rgba(237,28,36,.9); }
+  .sh b { display:block; font-size:16px; letter-spacing:-.01em; }
+  .sh small { display:block; font-size:12.5px; color:var(--mute-2); margin-top:1px; }
+  .step.over { border-color:var(--red); box-shadow:0 0 0 3px var(--red-soft), var(--shadow); }
+  .drop { display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; cursor:pointer; padding:30px 18px !important; }
+  .drop small { color:var(--mute-2); font-size:12px; margin-top:4px; }
+  .files { grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px; }
+  .files[hidden] { display:none; }
+  .file { aspect-ratio:3 / 4; border-radius:12px; }
+  .file.addt { flex-direction:column; gap:4px; border:1.5px dashed var(--line-2); background:transparent; color:var(--mute); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .file.addt span { font-size:24px; line-height:1; color:var(--red-2); }
+  .file.addt:hover { border-color:var(--red); color:var(--txt); background:var(--red-soft); }
+  .thumbWrap { display:flex; flex-direction:column; gap:10px; padding-top:14px; border-top:1px solid var(--line); }
+  .thumbWrap[hidden] { display:none; }
+  .artlink { min-height:40px; box-sizing:border-box; padding:6px 8px 6px 12px; }
+
+  /* channels: the whole row is the switch; a chosen channel is outlined */
+  .plats { gap:8px; }
+  .plat { grid-template-columns:18px 36px 1fr 132px; padding:8px 8px 8px 12px; border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s; }
+  .plat .ic { width:36px; height:36px; }
+  .plat:hover { border-color:rgba(255,255,255,.32); }
+  .plat:has(input:checked) { border-color:rgba(237,28,36,.6); background:linear-gradient(90deg, var(--red-soft), transparent 70%), var(--bg); }
+  .plat .nm { font-size:14px; } .plat .acc { font-size:12px; }
+
+  /* when: Τώρα / Προγραμμάτισε / Προσχέδιο */
+  .seg { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; padding:4px; height:48px; box-sizing:border-box; background:var(--bg); border:1px solid var(--line-2); border-radius:12px; }
+  .seg button { border:0; border-radius:9px; background:transparent; color:var(--mute); font:inherit; font-size:13.5px; font-weight:650; cursor:pointer; transition:background .15s, color .15s; }
+  .seg button:hover { color:var(--txt); }
+  .seg button.on { background:var(--panel-3); color:#fff; box-shadow:inset 0 0 0 1px var(--line-2); }
+  .segnote { font-size:12.5px; color:var(--mute-2); margin-top:-8px; }
+
+  /* list and calendar */
+  .upi { padding:10px 12px; gap:12px; }
+  .upi .c { font-size:13.5px; }
+  .calnav b { font-size:16px; }
+  .cal .cd { min-height:92px; border-radius:12px; }
+  .cal .chip { padding:5px 7px; }
 </style>
 <link rel="stylesheet" href="studio.css">
 </head>
@@ -181,22 +237,25 @@ function showLogin(msg = "") {
 function showComposer() {
   $("main").innerHTML = `
   <div class="col">
-    <section class="panel">
-      <label class="h" for="artUrl">Από άρθρο του espressonews.gr</label>
-      <div class="art"><input type="url" id="artUrl" placeholder="Επικόλλησε το link ενός άρθρου: φέρνει τίτλο, κείμενο και φωτογραφία"><button class="sec" id="artGo">Φέρε</button></div>
+    <section class="panel step" id="matP">
+      <div class="sh"><span class="num">1</span><div><b>Υλικό</b><small>Φωτογραφίες, βίντεο ή ένα άρθρο του espressonews.gr</small></div></div>
+      <div class="art"><input type="url" id="artUrl" placeholder="Link άρθρου: φέρνει τίτλο, κείμενο και φωτογραφία"><button class="sec" id="artGo">Φέρε</button></div>
       <div class="artlink" id="artLink" hidden></div>
-      <label class="h">Αρχεία</label>
       <div class="files" id="files"></div>
-      <div class="drop" id="drop"><b>Σύρε εδώ</b> φωτογραφίες ή βίντεο<br>ή πάτα για επιλογή</div>
+      <div class="drop" id="drop"><span><b>Σύρε εδώ</b> φωτογραφίες ή βίντεο, ή πάτα για επιλογή</span><small>JPG, PNG, WebP, MP4, MOV · έως 100 MB το καθένα</small></div>
       <input type="file" id="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple>
-      <label class="h">Thumbnail βίντεο</label>
-      <div class="thumbs">
-        <div class="tslot"><span>9:16 · Reel / Story</span><div class="thumb r916" id="t916"></div></div>
-        <div class="tslot"><span>4:5 · Feed</span><div class="thumb r45" id="t45"></div></div>
-        <p class="hint" style="flex:1;min-width:180px">Το 9:16 μπαίνει ως εξώφυλλο στο Instagram Reel. Το 4:5 ως εικόνα του βίντεο στο Facebook (αν λείπει, μπαίνει το 9:16).</p>
+      <div class="thumbWrap" id="thumbWrap" hidden>
+        <label class="h">Thumbnail βίντεο</label>
+        <div class="thumbs">
+          <div class="tslot"><span>9:16 · Reel / Story</span><div class="thumb r916" id="t916"></div></div>
+          <div class="tslot"><span>4:5 · Feed</span><div class="thumb r45" id="t45"></div></div>
+          <p class="hint" style="flex:1;min-width:180px">Το 9:16 μπαίνει ως εξώφυλλο στο Instagram Reel. Το 4:5 ως εικόνα του βίντεο στο Facebook (αν λείπει, μπαίνει το 9:16).</p>
+        </div>
       </div>
       <input type="file" id="tfile" accept="image/jpeg,image/png,image/webp">
-      <label class="h" for="caption">Κείμενο</label>
+    </section>
+    <section class="panel step">
+      <div class="sh"><span class="num">2</span><div><b>Κείμενο</b><small>Το ίδιο κείμενο πάει σε όλα τα κανάλια</small></div></div>
       <textarea id="caption" placeholder="Γράψε το κείμενο του post…"></textarea>
       <div class="count" id="count">0 χαρακτήρες</div>
       <div id="ytWrap" hidden>
@@ -207,18 +266,19 @@ function showComposer() {
     </section>
   </div>
   <div class="col">
-    <section class="panel">
-      <label class="h">Κανάλια · Espresso</label>
+    <section class="panel step">
+      <div class="sh"><span class="num">3</span><div><b>Πού και πότε</b><small>Κανάλια Espresso</small></div></div>
       <div class="plats" id="plats"></div>
       <div id="ttWrap" hidden></div>
+      <div class="seg" id="seg" role="tablist">
+        <button type="button" data-v="now">Τώρα</button><button type="button" data-v="scheduled">Προγραμμάτισε</button><button type="button" data-v="draft">Προσχέδιο</button></div>
+      <select id="pstatus" hidden>
+        <option value="now" selected>Τώρα</option><option value="scheduled">Προγραμματισμένο</option><option value="draft">Προσχέδιο</option></select>
+      <div class="segnote" id="segNote"></div>
       <div class="row" id="when">
         <div class="fld"><label class="h" for="date">Ημερομηνία</label><input type="date" id="date"></div>
         <div class="fld"><label class="h" for="time">Ώρα</label><input type="time" id="time"></div>
       </div>
-      <div class="fld"><label class="h" for="pstatus">Κατάσταση</label><select id="pstatus">
-        <option value="now" selected>Τώρα · δημοσιεύεται αμέσως</option>
-        <option value="scheduled">Προγραμματισμένο · βγαίνει αυτόματα στην ώρα του</option>
-        <option value="draft">Προσχέδιο · δεν βγαίνει ακόμα</option></select></div>
       <button class="main social" id="send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Δημοσίευσε τώρα</button>
       <button class="sec cancel" id="cancel" hidden title="Σταματάει ό,τι δεν έχει βγει ακόμα και σβήνει τα posts και τα αρχεία του">✕ Ακύρωση</button>
       <div class="status" id="status"></div><div id="res"></div>
@@ -230,7 +290,7 @@ function showComposer() {
   </div>
   <section class="panel calp" id="calP">
     <div class="calh"><label class="h">Ημερολόγιο</label>
-      <div class="calnav"><button class="sec" id="calPrev" title="Προηγούμενος μήνας">‹</button><b id="calTitle"></b><button class="sec" id="calNext" title="Επόμενος μήνας">›</button><button class="sec" id="calToday">Σήμερα</button></div>
+      <div class="calnav"><button class="sec sq" id="calPrev" title="Προηγούμενος μήνας">‹</button><b id="calTitle"></b><button class="sec sq" id="calNext" title="Επόμενος μήνας">›</button><button class="sec" id="calToday">Σήμερα</button></div>
       <div class="legend"><span class="st scheduled">Προγραμματισμένο</span><span class="st published">Βγήκε</span><span class="st other">Σε εξέλιξη</span><span class="st draft">Προσχέδιο</span><span class="st failed">Απέτυχε</span></div></div>
     <div class="cal" id="cal"></div>
     <div class="caldet" id="calDet" hidden></div>
@@ -238,12 +298,15 @@ function showComposer() {
   const w = new Date(Date.now() + 3600e3); w.setMinutes(w.getMinutes() < 30 ? 30 : 60, 0, 0);
   const pad = n => String(n).padStart(2, "0");
   $("date").value = `${w.getFullYear()}-${pad(w.getMonth() + 1)}-${pad(w.getDate())}`; $("time").value = `${pad(w.getHours())}:${pad(w.getMinutes())}`;
-  const drop = $("drop");
+  const drop = $("drop"), mat = $("matP");
   drop.onclick = () => $("file").click();
   $("file").onchange = e => { add(e.target.files); e.target.value = ""; };
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
-  drop.ondragleave = () => drop.classList.remove("over");
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
+  // files can be dropped anywhere on the «Υλικό» card (thumbnails have their own drop)
+  const isFiles = e => [...(e.dataTransfer?.types || [])].includes("Files") && !e.target.closest(".thumb");
+  mat.ondragover = e => { if (!isFiles(e)) return; e.preventDefault(); mat.classList.add("over"); };
+  mat.ondragleave = e => { if (!mat.contains(e.relatedTarget)) mat.classList.remove("over"); };
+  mat.ondrop = e => { if (!isFiles(e)) return; e.preventDefault(); mat.classList.remove("over"); add(e.dataTransfer.files); };
+  $("seg").onclick = e => { const b = e.target.closest("[data-v]"); if (!b || job) return; $("pstatus").value = b.dataset.v; btnLabel(); };
   let tslot = null;
   for (const [id, k] of [["t916", "r916"], ["t45", "r45"]]) {
     const el = $(id);
@@ -263,7 +326,9 @@ function showComposer() {
     clearTimeout(b._t); b.classList.remove("sure"); b.textContent = "✕ Ακύρωση"; cancelJob();
   };
   const btnLabel = () => {
-    const now = $("pstatus").value === "now";
+    const v = $("pstatus").value, now = v === "now";
+    document.querySelectorAll("#seg [data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+    $("segNote").textContent = now ? "Βγαίνει αμέσως μόλις πατήσεις." : v === "scheduled" ? "Βγαίνει μόνο του στην ώρα του, ακόμα κι αν ο υπολογιστής είναι κλειστός." : "Αποθηκεύεται χωρίς να βγει. Το βγάζεις αργότερα.";
     $("when").style.display = now ? "none" : "";
     $("send").lastChild.textContent = job ? " Συνέχισε τη δημοσίευση" : now ? " Δημοσίευσε τώρα" : $("pstatus").value === "draft" ? " Αποθήκευσε" : " Προγραμμάτισε";
   };
@@ -329,7 +394,8 @@ function add(list) {
 }
 function drawFiles() {
   const box = $("files"); if (!box) return;
-  box.innerHTML = files.length ? "" : '<div class="empty-files" style="grid-column:1/-1">Δεν έχεις προσθέσει αρχεία. Χωρίς αρχεία βγαίνει μόνο κείμενο (Facebook, X).</div>';
+  // no files: the big drop zone. With files: the files and a «＋» tile to add more.
+  box.innerHTML = ""; box.hidden = !files.length; $("drop").hidden = !!files.length;
   files.forEach((f, i) => {
     const d = document.createElement("div"); d.className = "file";
     const isV = f.type.startsWith("video/");
@@ -338,12 +404,19 @@ function drawFiles() {
     d.querySelector(".x").onclick = () => { URL.revokeObjectURL(f.url); files.splice(i, 1); drawFiles(); drawPlats(); saveDraft(); };
     box.appendChild(d);
   });
+  if (files.length) {
+    const t = document.createElement("button"); t.type = "button"; t.className = "file addt";
+    t.innerHTML = "<span>＋</span>Πρόσθεσε"; t.onclick = () => $("file").click(); box.appendChild(t);
+  }
+  drawThumbs();
 }
 function setThumb(k, f) {
   if (!f.type.startsWith("image/")) { Studio.toast("Το thumbnail πρέπει να είναι εικόνα."); return; }
   thumbs[k] = { blob: f, url: URL.createObjectURL(f) }; drawThumbs(); saveDraft();
 }
 function drawThumbs() {
+  // thumbnails matter only for videos (or if Covers already sent one)
+  const tw = $("thumbWrap"); if (tw) tw.hidden = !(files.some(f => (f.type || "").startsWith("video/")) || thumbs.r916 || thumbs.r45);
   for (const [id, k, label] of [["t916", "r916", "9:16"], ["t45", "r45", "4:5"]]) {
     const el = $(id); if (!el) continue; const t = thumbs[k];
     el.classList.toggle("has", !!t);
@@ -365,14 +438,16 @@ function formatsFor(pid) {
 function drawPlats() {
   const box = $("plats"); if (!box || !client) return;
   const prev = Object.fromEntries([...box.querySelectorAll("[data-p]")].map(c => [c.dataset.p, c.checked]));
+  const prevF = Object.fromEntries([...box.querySelectorAll("[data-f]")].map(c => [c.dataset.f, c.value]));
   box.innerHTML = PLATS.map(p => {
     const acc = (state.accounts || []).find(a => a.clientId === client.id && a.platform === p.id);
-    const ok = acc && !acc.problem;
+    if (!acc) return "";   // only the channels Espresso has connected
+    const ok = !acc.problem;
     const on = p.id in prev ? prev[p.id] && ok : ok && (client.platforms || []).includes(p.id);
     return `<label class="plat${ok ? "" : " off"}"><input type="checkbox" data-p="${p.id}"${on ? " checked" : ""}${ok ? "" : " disabled"}>
       <span class="ic" style="background:${p.c}">${p.i}</span>
       <span><span class="nm">${p.name}</span><span class="acc${ok ? "" : " no"}">${acc ? esc(acc.username ? "@" + acc.username : acc.name) + (acc.problem ? " · " + esc(acc.problem) : "") : "Δεν έχει συνδεθεί λογαριασμός"}</span></span>
-      <select data-f="${p.id}">${formatsFor(p.id).map(f => `<option value="${f}">${FORMAT_NAMES[f] || f}</option>`).join("")}</select></label>`;
+      <select data-f="${p.id}">${formatsFor(p.id).map(f => `<option value="${f}"${prevF[p.id] === f ? " selected" : ""}>${FORMAT_NAMES[f] || f}</option>`).join("")}</select></label>`;
   }).join("");
   showYt(); showTT();
 }
