@@ -36,7 +36,12 @@
   progress { width:100%; height:10px; accent-color:var(--red); }
   .warn { background:#3a2a00; border:1px solid #6b5000; color:#ffd666; border-radius:8px; padding:8px 10px; font-size:13px; display:none; }
   .row2 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  a.dl { display:inline-block; background:var(--red); color:#fff; text-decoration:none; border-radius:8px; padding:10px 14px; font-weight:700; }
+  a.dl { display:inline-flex; align-items:center; background:var(--red); color:#fff; text-decoration:none; border-radius:8px; padding:10px 14px; font-weight:700; }
+  .topbar .actions { align-items:center; }
+  .topbar .actions > * { height:42px; box-sizing:border-box; padding:0 16px !important; display:inline-flex; align-items:center; gap:8px; }
+  /* second speaker: orange text in the video, orange mark in the editor */
+  .cue.spk2 { border-left:3px solid var(--spk2); }
+  .cue .tools button[data-a="spk"].on { background:var(--spk2); border-color:var(--spk2); color:#1a1000; font-weight:700; }
   .stage { display:flex; flex-direction:column; gap:10px; align-items:stretch; }
   .stage canvas, .stage video.out { display:block; max-height:74vh; max-width:100%; border-radius:8px; background:#000; }
   .player { display:flex; gap:8px; align-items:center; }
@@ -114,7 +119,8 @@
 <body data-page="subs">
 <div class="app"><aside class="side" id="side"></aside>
 <div class="content">
-<div class="topbar"><div><h1>Υπότιτλοι</h1><p>Ανέβασε βίντεο, το Whisper γράφει τους υπότιτλους και τους διορθώνεις δίπλα.</p></div></div>
+<div class="topbar"><div><h1>Υπότιτλοι</h1><p>Ανέβασε βίντεο, το Whisper γράφει τους υπότιτλους και τους διορθώνεις δίπλα.</p></div>
+  <div class="actions" id="result" style="display:none"><button class="sec social" id="toSocial"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg> Στείλε στο Social</button><a class="dl" id="dl" download>Κατέβασε το βίντεο</a></div></div>
 <main>
   <section class="panel">
     <label class="h">Βίντεο</label>
@@ -135,7 +141,6 @@
     <p class="hint" style="margin-top:-6px">Ή σύρε τους υποτίτλους πάνω-κάτω μέσα στο βίντεο.</p>
     <button class="main" id="render" disabled>Φτιάξε το βίντεο με υπότιτλους</button>
     <div class="warn" id="warn">Το βίντεο γράφεται σε πραγματικό χρόνο — θέλει όσο κρατάει. Μείνε σε αυτή την καρτέλα μέχρι να τελειώσει.</div>
-    <div class="row2" id="result" style="display:none"><a class="dl" id="dl" download>Κατέβασε το βίντεο</a><button class="sec social" id="toSocial"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg> Στείλε στο Social</button></div>
     <button class="sec" id="srt" disabled>Κατέβασε αρχείο .srt</button>
   </section>
 
@@ -228,7 +233,10 @@ async function pick(f) {
 
 // ---------- subtitle look (measured from the "Παρτάρες" reference, 1080×1920) ----------
 // Averta ExtraBold (upright) 63.5px, white with dark outline; active word in a red box (#F40202) 66px tall; centre at 78.8 % of height.
-const STYLE = { fs:63.5, boxH:66, pad:11, radius:6, stroke:7, red:"#F40202", yV:0.7878, yH:0.84, maxW:0.86 };
+// scale: 0.92 = a size smaller than the reference (58.4 px instead of 63.5 px in a 1080 video). spk2: text colour of the 2nd speaker.
+const STYLE = { fs:63.5, scale:0.92, boxH:66, pad:11, radius:6, stroke:7, red:"#F40202", spk2:"#FF8A1F", yV:0.7878, yH:0.84, maxW:0.86 };
+document.documentElement.style.setProperty("--spk2", STYLE.spk2);
+const spkOf = c => (c.words[0] && c.words[0].spk) || 1;
 function cueEnd(i) {
   const c = cues[i], last = c.words[c.words.length - 1], next = cues[i + 1];
   if (c.end != null) return Math.min(Math.max(c.end, last.s + 0.05), next ? next.words[0].s : Infinity);   // set by hand
@@ -241,7 +249,7 @@ function activeCue(t) {
 }
 function drawSubs(c2, W, H, t) {
   const i = activeCue(t); if (i < 0) return;
-  const words = cues[i].words, k = Math.min(W, H) / 1080;
+  const words = cues[i].words, k = Math.min(W, H) / 1080 * STYLE.scale, color = spkOf(cues[i]) === 2 ? STYLE.spk2 : "#fff";
   let fs = STYLE.fs * k;
   c2.save();
   c2.font = `800 ${fs}px "AvertaSubs", sans-serif`;
@@ -249,7 +257,7 @@ function drawSubs(c2, W, H, t) {
   let total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
   const maxW = W * STYLE.maxW;
   if (total > maxW && words.length === 1) { const f = maxW / total; fs *= f; sp *= f; ws = ws.map(x => x * f); total = maxW; c2.font = `800 ${fs}px "AvertaSubs", sans-serif`; }
-  const s = fs / STYLE.fs;                     // scale of box metrics with the (possibly shrunk) font
+  const s = fs / STYLE.fs;                     // scale of box metrics with the font (size setting, or shrunk to fit)
   const cy = H * yPos / 100;
   const base = cy + 23.5 * s, top = cy - STYLE.boxH / 2 * s;
   let act = -1;
@@ -267,8 +275,8 @@ function drawSubs(c2, W, H, t) {
   c2.textBaseline = "alphabetic"; c2.textAlign = "left"; c2.lineJoin = "round";
   c2.lineWidth = STYLE.stroke * s; c2.strokeStyle = "rgba(0,0,0,0.85)";
   words.forEach((w, j) => c2.strokeText(w.w, xs[j], base));
-  c2.fillStyle = "#fff";
-  words.forEach((w, j) => c2.fillText(w.w, xs[j], base));
+  // the word being said sits on the red box in white; the rest of the line in the speaker's colour
+  words.forEach((w, j) => { c2.fillStyle = j === act ? "#fff" : color; c2.fillText(w.w, xs[j], base); });
   c2.restore();
 }
 function drawSample(c2, W, H) {   // shows where subtitles will sit while moving them
@@ -527,7 +535,7 @@ $("spellBtn").onclick = async () => {
 // ---------- grouping words into on-screen phrases ----------
 function textWidth(words) {
   const k = Math.min(cv.width, cv.height) / 1080;
-  ctx.save(); ctx.font = `800 ${STYLE.fs * k}px "AvertaSubs", sans-serif`;
+  ctx.save(); ctx.font = `800 ${STYLE.fs * STYLE.scale * k}px "AvertaSubs", sans-serif`;
   const w = ctx.measureText(words.map(x => x.w).join(" ")).width; ctx.restore(); return w;
 }
 function group(words) {
@@ -537,8 +545,9 @@ function group(words) {
     const prev = cur[cur.length - 1];
     // keep foreign names together ("Feel Famous", "Void the party") even past the word limit
     const latinRun = /^[A-Za-z0-9]/.test(prev?.w || "") && /^[A-Za-z0-9]/.test(w.w) && cur.length < max + 2;
-    if (cur.length && ((cur.length >= max && !latinRun) || PUNCT.test(prev.w) || w.s - prev.e > 0.6 || textWidth([...cur, w]) > maxW)) {
-      const carry = cur.length > 1 && !PUNCT.test(prev.w) && w.s - prev.e <= 0.6 && GLUE.has(prev.w.toLowerCase()) ? [cur.pop()] : [];
+    const newSpk = cur.length && (prev.spk || 1) !== (w.spk || 1);
+    if (cur.length && (newSpk || (cur.length >= max && !latinRun) || PUNCT.test(prev.w) || w.s - prev.e > 0.6 || textWidth([...cur, w]) > maxW)) {
+      const carry = !newSpk && cur.length > 1 && !PUNCT.test(prev.w) && w.s - prev.e <= 0.6 && GLUE.has(prev.w.toLowerCase()) ? [cur.pop()] : [];
       out.push({ words: cur }); cur = carry;
     }
     cur.push({ ...w });
@@ -577,11 +586,11 @@ function renderEditor() {
         ${i > 0 ? `<button class="sec" data-mv="prev" title="Η λέξη (και όσες είναι πριν από αυτήν) πάει στον προηγούμενο υπότιτλο">⤒ στον προηγούμενο</button>` : ""}
         ${i < cues.length - 1 ? `<button class="sec" data-mv="next" title="Η λέξη (και όσες είναι μετά από αυτήν) πάει στον επόμενο υπότιτλο">⤓ στον επόμενο</button>` : ""}</div>`;
     }
-    return `<div class="cue" data-i="${i}">
+    return `<div class="cue${spkOf(c) === 2 ? " spk2" : ""}" data-i="${i}">
       <div class="l1"><span class="tms"><input type="text" class="ct" inputmode="decimal" data-c="s" value="${fmt(s)}" title="Αρχή του υπότιτλου">→<input type="text" class="ct" inputmode="decimal" data-c="e" value="${fmt(e)}" title="Τέλος του υπότιτλου"></span><button class="go" title="Πήγαινε εδώ">▶</button>
         <input class="txt" type="text" value="${esc(c.words.map(w => w.w).join(" "))}" spellcheck="true" lang="el"></div>
       <div class="chips">${chips}</div>
-      <div class="tools"><button data-a="split" title="Κόψε στο σημείο του κέρσορα">✂</button><button data-a="mergeUp" title="Ένωσε με τον προηγούμενο">⤒</button><button data-a="merge" title="Ένωσε με τον επόμενο">⤓</button><button data-a="add" title="Νέος υπότιτλος από κάτω">＋</button><button data-a="del" title="Διαγραφή">✕</button></div>${we}</div>${i < cues.length - 1 ? gapRow(i) : ""}`;
+      <div class="tools"><button data-a="split" title="Κόψε στο σημείο του κέρσορα">✂</button><button data-a="mergeUp" title="Ένωσε με τον προηγούμενο">⤒</button><button data-a="merge" title="Ένωσε με τον επόμενο">⤓</button><button data-a="add" title="Νέος υπότιτλος από κάτω">＋</button><button data-a="spk"${spkOf(c) === 2 ? ' class="on"' : ""} title="2ος ομιλητής: ο υπότιτλος βγαίνει πορτοκαλί. Shift+κλικ: και όλοι οι επόμενοι μέχρι να αλλάξει ομιλητής">🗣 2</button><button data-a="del" title="Διαγραφή">✕</button></div>${we}</div>${i < cues.length - 1 ? gapRow(i) : ""}`;
   }).join("");
   lastActive = -2;
   renderTimeline();
@@ -715,7 +724,8 @@ function retext(i, text) {
   if (toks.length === old.length) { toks.forEach((t, j) => old[j].w = t); return; }
   const s = old[0].s, e = old[old.length - 1].e, total = toks.reduce((a, t) => a + t.length + 1, 0);
   let acc = s;
-  cues[i].words = toks.map(t => { const d = (e - s) * (t.length + 1) / total, w = { w: t, s: +acc.toFixed(3), e: +(acc + d).toFixed(3) }; acc += d; return w; });
+  const spk = old[0].spk;
+  cues[i].words = toks.map(t => { const d = (e - s) * (t.length + 1) / total, w = { w: t, s: +acc.toFixed(3), e: +(acc + d).toFixed(3) }; if (spk) w.spk = spk; acc += d; return w; });
 }
 const ed = $("editor");
 // New subtitle in an empty stretch: before the first line ("first") or in the gap after line i.
@@ -751,6 +761,12 @@ ed.addEventListener("click", e => {
     const end = cues[i].end; cues[i - 1].words.push(...cues[i].words); cues.splice(i, 1);
     if (end != null) cues[i - 1].end = end; else delete cues[i - 1].end;
     sel = null; fitCues(); renderEditor(); draw();
+  } else if (a === "spk") {
+    // speaker 2 on / off for this subtitle; with Shift also for the next ones that had the same speaker
+    const from = spkOf(cues[i]), to = from === 2 ? 1 : 2;
+    let j = i;
+    do { cues[j].words.forEach(w => { if (to === 2) w.spk = 2; else delete w.spk; }); j++; } while (e.shiftKey && j < cues.length && spkOf(cues[j]) === from);
+    renderEditor(); draw();
   } else if (a === "del") {
     cues.splice(i, 1); sel = null; renderEditor(); draw();
   } else if (a === "add") {
