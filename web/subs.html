@@ -40,6 +40,8 @@
   .topbar .actions { align-items:center; }
   /* top right: «Φτιάξε το βίντεο» always; «Στείλε στο Social» and «Κατέβασε» once the video is made */
   #result:not(.done) .after { display:none !important; }
+  /* once the video is made, the top right shows only what to do with it; «Φτιάξε…» comes back as soon as a subtitle changes */
+  #result.done #render { display:none !important; }
   #render:disabled { opacity:.45; }
   .topbar .actions > * { height:42px; box-sizing:border-box; padding:0 16px !important; display:inline-flex; align-items:center; gap:8px; }
   /* second speaker: orange box behind the spoken word in the video, orange mark in the editor */
@@ -883,6 +885,7 @@ function setWordTime(ci, wi, k, v) {
 let undoStack = [], redoStack = [], lastSnap = "[]", restoring = false;
 function recordUndo() {
   const now = JSON.stringify(cues);
+  if (now !== lastSnap && lastSnap !== "[]") $("result").classList.remove("done");   // the made video no longer matches: make it again
   if (now !== lastSnap && lastSnap !== "[]" && !restoring) {
     undoStack.push(lastSnap); if (undoStack.length > 100) undoStack.shift();
     redoStack = [];                       // a new change ends the redo history
