@@ -13,3 +13,9 @@ database_id = "18df5daa-7be7-4313-8786-9c282cd9e6af"
 [[r2_buckets]]
 binding = "LIBRARY"
 bucket_name = "espresso-library"
+
+# The Social proxy calls the publishing service directly (not over the internet), so the service sees each visitor's own address
+# and counts wrong passwords per person instead of one shared counter for everybody.
+[[services]]
+binding = "SOCIALISTA"
+service = "socialista"
