@@ -61,6 +61,12 @@
   .lines button { border-radius:9px; padding:8px 12px; font:700 12.5px var(--font); letter-spacing:.01em; border:1px solid rgba(255,255,255,.08); transition:transform .08s, filter .15s; }
   .lines button:hover { filter:brightness(1.1); }
   .lines button.black { color:#000; }
+  /* narrow windows (one cover per row): the preview keeps its shape. A fixed height with max-width:100% squeezed the TikTok cover sideways. */
+  @media (max-width: 1250px) { .card { width:auto; max-width:520px; } }
+  @media (min-width: 901px) and (max-width: 1250px) { .card canvas { width:auto; height:auto; max-width:100%; max-height:min(70vh, 640px); min-height:0; } }
+  /* phones: one column (the form, then the covers). The rule sits here, after the Studio layout above, so that it wins. */
+  @media (max-width: 700px) { main { grid-template-columns: minmax(0, 1fr); }
+    [data-page=covers] .previews .card { width:100% !important; min-width:0; max-width:420px; justify-self:center; } .ctrl { flex-wrap:wrap; } }
 </style>
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="theme.css">

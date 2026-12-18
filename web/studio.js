@@ -36,7 +36,7 @@
     const thm = document.createElement("button");
     thm.type = "button"; thm.className = "thm";
     const showThm = () => { const dark = document.documentElement.dataset.theme === "dark";
-      thm.innerHTML = dark ? SUN : MOON; thm.title = dark ? "Φωτεινό θέμα" : "Σκοτεινό θέμα"; };
+      thm.innerHTML = dark ? SUN : MOON; thm.title = dark ? "Φωτεινό θέμα" : "Σκοτεινό θέμα"; thm.setAttribute("aria-label", thm.title); };
     thm.onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = t; try { localStorage.setItem("studioTheme", t); } catch {} showThm(); };
     showThm(); side.appendChild(thm);
@@ -46,7 +46,7 @@
       const box = document.createElement("div");
       box.className = "acct";
       box.innerHTML = `<span class="av">${(j.user.name || "?").trim().charAt(0).toUpperCase()}</span><span class="nm"></span>
-        <button type="button" title="Αποσύνδεση από το Studio (Social και Σημειώσεις)"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span>Αποσύνδεση</span></button>`;
+        <button type="button" title="Αποσύνδεση από το Studio" aria-label="Αποσύνδεση"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span>Αποσύνδεση</span></button>`;
       box.querySelector(".nm").textContent = j.user.name || j.user.email || "";
       box.querySelector("button").onclick = async () => {
         await fetch("/api/social/logout", { method: "POST" }).catch(() => {});

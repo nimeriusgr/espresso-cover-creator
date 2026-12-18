@@ -225,6 +225,7 @@ async function pick(f, restored = false) {
     fail(`Ο browser δεν μπορεί να διαβάσει την εικόνα του «${esc(f.name)}» (συνήθως .mov σε ProRes). Κάνε export σε <b>MP4 (H.264)</b> και ξαναδοκίμασε.`); return;
   }
   file = f; if (fileURL) URL.revokeObjectURL(fileURL); fileURL = url;
+  if (!restored) workReady = true;   // a video chosen by hand: saving starts now, even if the restore of the old one is still loading
   if (!restored) WORK.put("video", f).catch(() => Studio.toast("Το βίντεο δεν χωράει στη μνήμη του browser: αν αλλάξεις σελίδα, θα χρειαστεί να το ξαναβάλεις."));
   cv.width = video.videoWidth; cv.height = video.videoHeight;
   setY(defaultY(), false);
@@ -921,8 +922,14 @@ const WORK = (() => {
   return { get: k => tx("readonly", st => st.get(k)), put: (k, v) => tx("readwrite", st => st.put(v, k)) };
 })();
 var workReady = false, saveTimer = 0;   // var: saveWork() may be called before this line runs
+const RESUMED = "↺ Συνεχίζεις από εκεί που είχες μείνει.";
+// The status line is kept only when it is a result: not a progress line ("…"), not an error (red), not «Έτοιμο.» of a video
+// that is no longer on the page. The ↺ line is added again on restore, so it is never saved.
+const cleanStatus = s => String(s || "").replace(/<[^>]+>/g, " ").split(RESUMED).join(" ").replace(/\s+/g, " ").trim();
+const keptStatus = () => { const el = $("status"), t = cleanStatus(el.textContent);
+  return t.includes("…") || el.querySelector("span") || /^Έτοιμο(\.| \()/.test(t) ? "" : t; };
 const workState = () => ({ name: file.name, size: file.size, cues, names: $("names").value, perCue: $("perCue").value, t: video.currentTime,
-  ready: !!cues.length, spell: !$("spellBtn").disabled, status: $("status").innerHTML, savedAt: Date.now() });
+  ready: !!cues.length, spell: !$("spellBtn").disabled, status: keptStatus(), savedAt: Date.now() });
 function saveWork(now) {
   if (!workReady || !file) return;
   clearTimeout(saveTimer);
@@ -938,11 +945,12 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveW
     if (!v) return;
     $("info").textContent = "Επαναφορά της δουλειάς σου…";
     await pick(v, true);
-    if (!file || !st || st.name !== v.name || st.size !== v.size) return;
+    if (file !== v || !st || st.name !== v.name || st.size !== v.size) return;   // file !== v: another video was chosen while this one was loading
     $("names").value = st.names || ""; if (st.perCue) $("perCue").value = st.perCue;
     cues = Array.isArray(st.cues) ? st.cues : []; sel = null; lastSnap = "[]"; renderEditor();
     if (cues.length) { $("render").disabled = false; $("srt").disabled = false; $("spellBtn").disabled = !st.spell; }
-    $("status").innerHTML = (st.status ? st.status + "<br>" : "") + "↺ Συνεχίζεις από εκεί που είχες μείνει.";
+    const was = cleanStatus(st.status), line = $("status");
+    line.textContent = was; if (was) line.append(document.createElement("br")); line.append(RESUMED);
     if (st.t > 0) { video.currentTime = Math.min(st.t, video.duration || st.t); await new Promise(r => { video.addEventListener("seeked", r, { once: true }); setTimeout(r, 1500); }); }
     draw();
   } catch (e) { console.warn("restore:", e); }

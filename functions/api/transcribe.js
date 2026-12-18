@@ -4,7 +4,8 @@ const MODEL = "@cf/openai/whisper-large-v3-turbo";
 
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin") || "";
-  if (origin && !/^https:\/\/([a-z0-9-]+\.)?espresso-covers\.pages\.dev$/.test(origin) && !/^http:\/\/localhost(:\d+)?$/.test(origin))
+  // Only the Studio's own pages may call this: a browser always sends Origin with a POST, so a missing one is not a Studio page.
+  if (!/^https:\/\/([a-z0-9-]+\.)?espresso-covers\.pages\.dev$/.test(origin) && !/^http:\/\/localhost(:\d+)?$/.test(origin))
     return Response.json({ error: "forbidden" }, { status: 403 });
   let body;
   try { body = await request.json(); } catch { return Response.json({ error: "bad json" }, { status: 400 }); }

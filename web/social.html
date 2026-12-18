@@ -7,7 +7,7 @@
 <link rel="icon" href="e-box.png">
 <style>
   main { display:grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr); gap:20px; align-items:start; }
-  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }   /* minmax(0, …): the column never grows past the screen */
   .panel { display:flex; flex-direction:column; }
   .col { display:flex; flex-direction:column; gap:20px; }
   .files { display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
@@ -127,6 +127,7 @@
   .views button.on svg { stroke:var(--red); }
   .views .n { min-width:22px; height:22px; padding:0 6px; border-radius:99px; background:var(--red); color:#fff; font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
   .views .n:empty { display:none; }
+  @media (max-width: 600px) { .views { width:100%; } .views button { flex:1; justify-content:center; padding:0 8px; font-size:13px; gap:6px; } .views button svg { display:none; } }
   #main[data-v="new"] > [data-view]:not([data-view="new"]), #main[data-v="list"] > [data-view]:not([data-view="list"]), #main[data-v="cal"] > [data-view]:not([data-view="cal"]) { display:none !important; }
   .vlist { grid-column:1/-1; max-width:980px; width:100%; }
   .vlist .up { max-height:none; }
@@ -383,7 +384,7 @@ function showComposer() {
   $("yttitle").oninput = () => { ytAuto = !$("yttitle").value.trim() || $("yttitle").value === ytFromCaption(); ytCount(); };
   $("ytdesc").oninput = () => { const n = [...$("ytdesc").value].length; $("ytdcount").textContent = `${n} / 5000`; $("ytdcount").classList.toggle("over", n > 5000); };
   $("yttitle").onblur = () => { if (!$("yttitle").value.trim()) { ytAuto = true; fillYt(); } };
-  $("plats").onchange = e => { if (e.target.dataset.p === "youtube") showYt(); if (e.target.dataset.p === "tiktok") showTT(true); };
+  $("plats").onchange = e => { const p = e.target.dataset.p; if (p) want[p] = e.target.checked; if (p === "youtube") showYt(); if (p === "tiktok") showTT(true); };
   $("send").onclick = () => job ? runJob() : save();
   $("cancel").onclick = () => {
     const b = $("cancel");
@@ -423,7 +424,8 @@ let artLink = "", artBusy = false;
 function drawArt() {
   const el = $("artLink"); if (!el) return;
   el.hidden = !artLink;
-  el.innerHTML = artLink ? `<span>🔗 Το link μπαίνει στο τέλος του κειμένου στο <b>Facebook</b> και στο <b>X</b>: <a href="${esc(artLink)}" target="_blank" rel="noopener">${esc(artLink.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70))}…</a></span><button class="x" title="Χωρίς link">×</button>` : "";
+  const linkAt = (state?.accounts || []).some(a => a.clientId === client?.id && a.platform === "x") ? "στο <b>Facebook</b> και στο <b>X</b>" : "στο <b>Facebook</b>";   // only the channels that are connected
+  el.innerHTML = artLink ? `<span>🔗 Το link μπαίνει στο τέλος του κειμένου ${linkAt}: <a href="${esc(artLink)}" target="_blank" rel="noopener">${esc(artLink.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70))}…</a></span><button class="x" title="Χωρίς link">×</button>` : "";
   if (artLink) el.querySelector(".x").onclick = () => { artLink = ""; drawArt(); saveDraft(); };
 }
 async function fetchArticle() {
@@ -502,18 +504,22 @@ function formatsFor(pid) {
   }
   return ["post"];
 }
+// The user's own ticks. A channel that cannot take the files of the form (YouTube with photos only) is unticked and greyed
+// without forgetting them: the tick comes back as soon as the files allow it. Such a post would only fail at publish time.
+const want = {};
+const cannot = pid => pid === "youtube" && files.length && !files.some(f => f.type.startsWith("video/")) ? "μόνο βίντεο" : "";
 function drawPlats() {
   const box = $("plats"); if (!box || !client) return;
-  const prev = Object.fromEntries([...box.querySelectorAll("[data-p]")].map(c => [c.dataset.p, c.checked]));
   const prevF = Object.fromEntries([...box.querySelectorAll("[data-f]")].map(c => [c.dataset.f, c.value]));
   box.innerHTML = PLATS.map(p => {
     const acc = (state.accounts || []).find(a => a.clientId === client.id && a.platform === p.id);
     if (!acc) return "";   // only the channels Espresso has connected
-    const ok = !acc.problem;
-    const on = p.id in prev ? prev[p.id] && ok : ok && (client.platforms || []).includes(p.id);
-    return `<label class="plat${ok ? "" : " off"}"><input type="checkbox" data-p="${p.id}"${on ? " checked" : ""}${ok ? "" : " disabled"}>
+    const why = acc.problem ? "" : cannot(p.id), ok = !acc.problem && !why;
+    if (!(p.id in want)) want[p.id] = (client.platforms || []).includes(p.id);
+    const on = want[p.id] && ok;
+    return `<label class="plat${ok ? "" : " off"}"${why ? ` title="Το ${p.name} δέχεται ${why}: πρόσθεσε βίντεο για να βγει κι εκεί"` : ""}><input type="checkbox" data-p="${p.id}"${on ? " checked" : ""}${ok ? "" : " disabled"}>
       <span class="ic" style="background:${p.c}">${p.i}</span>
-      <span><span class="nm">${p.name}</span><span class="acc${ok ? "" : " no"}">${acc ? esc(acc.username ? "@" + acc.username : acc.name) + (acc.problem ? " · " + esc(acc.problem) : "") : "Δεν έχει συνδεθεί λογαριασμός"}</span></span>
+      <span><span class="nm">${p.name}</span><span class="acc${acc.problem ? " no" : ""}">${esc(acc.username ? "@" + acc.username : acc.name) + (acc.problem ? " · " + esc(acc.problem) : "") + (why ? ` · <b>δέχεται ${why}</b>` : "")}</span></span>
       <select data-f="${p.id}">${formatsFor(p.id).map(f => `<option value="${f}"${prevF[p.id] === f ? " selected" : ""}>${FORMAT_NAMES[f] || f}</option>`).join("")}</select></label>`;
   }).join("");
   showYt(); showTT();
@@ -867,6 +873,9 @@ async function save() {
   if (!chosen.length) { msg.className = "status err"; msg.textContent = "Διάλεξε τουλάχιστον ένα κανάλι."; return; }
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
   if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
+  // only Facebook (and X) take a post with no photo or video: the others would fail when their time comes
+  const noFile = files.length ? [] : chosen.filter(c => !["facebook", "x"].includes(c.platform)).map(c => platName(c.platform));
+  if (noFile.length) { msg.className = "status err"; msg.textContent = `Χωρίς φωτογραφία ή βίντεο το post βγαίνει μόνο στο Facebook. Πρόσθεσε αρχείο ή βγάλε το τικ από: ${noFile.join(", ")}.`; return; }
   if (ttProblem()) { msg.className = "status err"; msg.textContent = ttProblem(); return; }
   job = { tiktok: ttChoice(), mode: now ? "now" : $("pstatus").value, date, time, chosen, caption, ytTitle: $("yttitle").value.trim(), ytDesc: $("ytdesc").value.trim(), link: artLink,
     files: files.map(f => ({ blob: f.blob, name: f.name, type: f.type })), thumbs: { r916: thumbs.r916?.blob || null, r45: thumbs.r45?.blob || null },
@@ -1016,7 +1025,7 @@ async function boot() {
   $("out").onclick = async () => { await api("logout", { method:"POST" }).catch(() => {}); showLogin(); };
   showComposer();
   job = await Studio.getJob();
-  if (job) { $("status").textContent = "Συνεχίζει η δημοσίευση που είχε ξεκινήσει…"; runJob(); }
+  if (job) { setView("new"); $("status").textContent = "Συνεχίζει η δημοσίευση που είχε ξεκινήσει…"; runJob(); }   // the form shows it, whatever tab was open last
 }
 // The draft survives page changes: files/thumbnails sent from Covers and Υπότιτλοι are added to it.
 let draftNote = "";
@@ -1029,7 +1038,7 @@ const saveDraft = () => Studio.saveDraft({ files: files.map(f => ({ blob: f.blob
   window._pendingCaption = d.caption || ""; draftNote = d.note || ""; artLink = d.link || "";
   if (d.note) { delete d.note; Studio.saveDraft(d); }
   await boot();
-  if (draftNote && $("files")) Studio.toast(draftNote);
+  if (draftNote && $("files")) { setView("new"); Studio.toast(draftNote); }   // files just arrived from another page: open the form, not the tab that was open last
 })();
 </script>
 <script>

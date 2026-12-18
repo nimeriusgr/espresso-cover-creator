@@ -9,7 +9,7 @@ const ALLOWED = [
 ];
 const OWN_ORIGIN = /^https:\/\/([a-z0-9-]+\.)?espresso-covers\.pages\.dev$|^http:\/\/localhost(:\d+)?$/;
 
-export async function onRequest({ request, params }) {
+export async function onRequest({ request, params, env }) {
   const path = [].concat(params.path || []).join("/");
   const method = request.method;
   if (!ALLOWED.some(([m, re]) => m === method && re.test(path))) return Response.json({ error: "Δεν επιτρέπεται." }, { status: 404 });
@@ -22,7 +22,16 @@ export async function onRequest({ request, params }) {
   for (const h of ["content-type", "cookie", "accept"]) { const v = request.headers.get(h); if (v) headers.set(h, v); }
   headers.set("origin", BACKEND);   // the service accepts changes only from its own origin
   const qs = method === "GET" ? new URL(request.url).search : "";
-  const res = await fetch(`${BACKEND}/api/${path}${qs}`, {
+  // The service counts wrong passwords per visitor address. Called over the internet it sees one Cloudflare address for
+  // every Studio user (a single shared counter: eight wrong passwords by anyone would lock the login for everybody),
+  // so the call goes straight to the service (service binding SOCIALISTA) and carries the visitor's own address.
+  let call = fetch;
+  if (env && env.SOCIALISTA) {
+    call = (u, init) => env.SOCIALISTA.fetch(u, init);
+    const ip = request.headers.get("cf-connecting-ip");
+    if (ip) headers.set("cf-connecting-ip", ip);
+  }
+  const res = await call(`${BACKEND}/api/${path}${qs}`, {
     method, headers,
     body: method === "GET" ? undefined : request.body,
     redirect: "manual",

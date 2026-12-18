@@ -1,0 +1,3 @@
+# The Studio's pages may be shown inside a frame only by the Studio itself (no clickjacking from other sites).
+/*
+  X-Frame-Options: SAMEORIGIN

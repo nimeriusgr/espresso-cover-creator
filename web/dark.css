@@ -27,6 +27,8 @@ html[data-theme=dark] .st.published { background: #173A22; color: #8FDDA3; }
 html[data-theme=dark] .st.failed { background: #4A1C1E; color: #FF9C9C; }
 html[data-theme=dark] :is(.status.err, .res .bad, .upi .err, .err) { color: #FF8A8A; }
 html[data-theme=dark] .status.ok { color: #8FDDA3; }
+html[data-theme=dark] main button.mini { color: #FF9C9C; border-color: rgba(255, 138, 138, .5); }   /* «Ξαναδοκίμασε»: readable on the dark card */
+html[data-theme=dark] main button.mini:hover { background: #BC1B1B; color: #fff; }
 
 /* Υπότιτλοι */
 html[data-theme=dark] [data-page=subs] .cue.on { background: #2A1C1E; }
