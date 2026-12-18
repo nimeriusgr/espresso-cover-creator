@@ -1,0 +1,51 @@
+/* ESPRESSO STUDIO: dark mode. Loaded after theme.css on every page; on when <html data-theme="dark">
+   (the ☾ / ☀ button in the top bar, remembered in localStorage "studioTheme"). Mostly new values for the theme's colours,
+   plus the few places that have their own light colours. */
+html[data-theme=dark] {
+  --bg: #24242A; --panel: #1C1C21; --panel-2: #1C1C21; --panel-3: #2A2A31;
+  --card: #1C1C21; --sunk: #2A2A31; --hair: #3A3A42; --page: #121215;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .14);
+  --txt: #EDECEF; --mute: #B1AFB7; --mute-2: #85838C;
+  --red-soft: rgba(240, 38, 46, .18);
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -16px rgba(0,0,0,.7);
+  color-scheme: dark;
+}
+html[data-theme=dark] ::-webkit-scrollbar-thumb { background: #3A3A42; }
+html[data-theme=dark] .side { box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 1px 0 rgba(255,255,255,.06); }
+
+/* fields, buttons, chosen items */
+html[data-theme=dark] main :is(input, select, textarea):focus { background: #2C2C33 !important; }
+html[data-theme=dark] :is(button.sec, a.btn-sec):hover:not(:disabled) { border-color: rgba(255,255,255,.3) !important; }
+html[data-theme=dark] .seg button.on, html[data-theme=dark] .views button.on { background: #34343C; box-shadow: none; }
+html[data-theme=dark] .plat:has(input:checked) { background: #24242A; }
+html[data-theme=dark] .warn { background: #3A2E10 !important; border-color: #6B5214 !important; color: #FFD98A !important; }
+
+/* status labels (Social) */
+html[data-theme=dark] .st.scheduled { background: #1E2B52; color: #A9BEFF; }
+html[data-theme=dark] .st.draft { background: #3D2E10; color: #FFCF7A; }
+html[data-theme=dark] .st.published { background: #173A22; color: #8FDDA3; }
+html[data-theme=dark] .st.failed { background: #4A1C1E; color: #FF9C9C; }
+html[data-theme=dark] :is(.status.err, .res .bad, .upi .err, .err) { color: #FF8A8A; }
+html[data-theme=dark] .status.ok { color: #8FDDA3; }
+
+/* Υπότιτλοι */
+html[data-theme=dark] [data-page=subs] .cue.on { background: #2A1C1E; }
+html[data-theme=dark] [data-page=subs] .chip.fixed { background: #3D2E10; border-color: #B08200 !important; }
+html[data-theme=dark] [data-page=subs] .tl .blk.on { background: #4A1C1E; }
+html[data-theme=dark] [data-page=subs] .gap .gbar b { background: #EDECEF; }
+
+/* Σημειώσεις: darker versions of the note colours */
+html[data-theme=dark] .c-yellow { background: #3B3415; } html[data-theme=dark] .c-red { background: #3F2022; }
+html[data-theme=dark] .c-blue { background: #1D2B45; } html[data-theme=dark] .c-green { background: #1C3424; }
+
+/* Instagram preview, calendar, Library */
+html[data-theme=dark] .pv .pvm { background-color: #2A2A31; }
+html[data-theme=dark] [data-page=library] .it .pv.dark { background-color: #0B0B0D; }
+
+/* the top-bar button */
+.side .thm { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: transparent; color: #CFCED4; cursor: pointer; margin-left: 12px; order: 4; }
+.side .thm:hover { background: rgba(255,255,255,.1); color: #fff; }
+.side .thm svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.side .acct { order: 5; }
+@media (max-width: 1440px) { .side .thm { margin-left: auto; } }

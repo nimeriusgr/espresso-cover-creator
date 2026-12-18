@@ -52,7 +52,7 @@
   .dt .pick:hover { background:var(--panel-3); color:var(--txt); }
   .dt .pick svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
   /* the date picker: Greek, weeks start on Monday */
-  .dp { position:absolute; top:calc(100% + 6px); left:0; z-index:40; width:292px; padding:12px; background:#fff; border:1px solid var(--line-2); border-radius:16px; box-shadow:0 18px 40px -16px rgba(24,22,20,.35); }
+  .dp { position:absolute; top:calc(100% + 6px); left:0; z-index:40; width:292px; padding:12px; background:var(--card); border:1px solid var(--line-2); border-radius:16px; box-shadow:0 18px 40px -16px rgba(24,22,20,.35); }
   .dp .dph { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
   .dp .dph b { font-size:14.5px; }
   .dp .dph button { width:34px; height:34px; border:0; border-radius:9px; background:transparent; cursor:pointer; font-size:18px; color:var(--mute); }
@@ -123,7 +123,7 @@
   .views button { height:42px; display:inline-flex; align-items:center; gap:8px; padding:0 18px; border:0; border-radius:10px; background:transparent; color:var(--mute); font:inherit; font-size:14px; font-weight:650; cursor:pointer; white-space:nowrap; }
   .views button svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .views button:hover { color:var(--txt); }
-  .views button.on { background:#fff; color:var(--txt); box-shadow:0 1px 3px rgba(24,22,20,.12); }
+  .views button.on { background:var(--card); color:var(--txt); box-shadow:0 1px 3px rgba(24,22,20,.12); }
   .views button.on svg { stroke:var(--red); }
   .views .n { min-width:22px; height:22px; padding:0 6px; border-radius:99px; background:var(--red); color:#fff; font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
   .views .n:empty { display:none; }
@@ -215,6 +215,8 @@
 </style>
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="dark.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("studioTheme") || "light"; } catch (e) {}</script>
 </head>
 <body data-page="social">
 <div class="app"><aside class="side" id="side"></aside>

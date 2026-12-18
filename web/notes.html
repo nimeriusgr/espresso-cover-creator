@@ -14,7 +14,7 @@
   .dots { display:flex; gap:6px; }
   .dot { width:24px; height:24px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--line-2); cursor:pointer; padding:0; }
   .dot.on { box-shadow:0 0 0 2px var(--txt); }
-  .c- { background:#fff; } .c-yellow { background:#FFF3C4; } .c-red { background:#FFE0DE; } .c-blue { background:#DDEBFF; } .c-green { background:#DDF3E1; }
+  .c- { background:var(--card); } .c-yellow { background:#FFF3C4; } .c-red { background:#FFE0DE; } .c-blue { background:#DDEBFF; } .c-green { background:#DDF3E1; }
   .tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .tools input[type=search] { height:44px; width:min(360px, 100%); padding:0 14px !important; border-radius:12px !important; }
   .tools .cnt { color:var(--mute-2); font-size:13px; }
@@ -34,7 +34,7 @@
   .ib.sure { background:var(--red); color:#fff; width:auto; padding:0 10px; font-size:12.5px; font-weight:700; }
   .ib svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .cpick { position:relative; }
-  .cpick .dots { position:absolute; bottom:38px; right:-6px; background:#fff; padding:8px; border-radius:12px; box-shadow:var(--shadow); border:1px solid var(--line-2); z-index:5; }
+  .cpick .dots { position:absolute; bottom:38px; right:-6px; background:var(--card); padding:8px; border-radius:12px; box-shadow:var(--shadow); border:1px solid var(--line-2); z-index:5; }
   .grid.none { columns:auto; }   /* the "no notes" line must not be split into columns */
   .empty { color:var(--mute-2); text-align:center; padding:40px 10px; max-width:760px; }
   .login { max-width:420px; display:flex; flex-direction:column; gap:14px; }
@@ -44,6 +44,8 @@
 </style>
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="dark.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("studioTheme") || "light"; } catch (e) {}</script>
 </head>
 <body data-page="notes">
 <div class="app"><aside class="side" id="side"></aside>
