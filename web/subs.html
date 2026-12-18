@@ -362,7 +362,7 @@ document.addEventListener("keydown", e => {
     e.preventDefault(); video.paused ? video.play() : video.pause();
   }
 });
-function showPreview() { cv.hidden = false; $("out").hidden = true; $("player").style.display = ""; }
+function showPreview() { $("out").pause(); cv.hidden = false; $("out").hidden = true; $("player").style.display = ""; }
 function seekTo(t) { showPreview(); video.pause(); video.currentTime = Math.max(0, t); }
 document.fonts.load('800 64px "AvertaSubs"').then(draw);
 $("yposV").textContent = yPos.toFixed(1) + " %";
@@ -389,6 +389,7 @@ function chunks(pcm, rate) {
   out.push([start, pcm.length]); return out;
 }
 async function transcribe() {
+  const my = pickId;   // if another video is chosen meanwhile, this run's words are thrown away
   const go = $("go"); go.disabled = true; $("render").disabled = true; $("srt").disabled = true;
   const st = $("status"), prog = $("prog"); prog.hidden = false; prog.value = 0;
   try {
@@ -430,6 +431,7 @@ async function transcribe() {
       prevTail = (r.text || "").slice(-200);
       prog.value = (p + 1) / parts.length;
     }
+    if (my !== pickId) return;
     if (!words.length) throw new Error("Δεν ακούστηκε ομιλία.");
     const script = names.split(" ").filter(Boolean);
     if (script.length >= 8 && script.length >= 0.5 * words.length) {
@@ -443,6 +445,7 @@ async function transcribe() {
     } else {
       st.textContent = "Έλεγχος ορθογραφίας με AI…";
       const fixed = await spellCheck(words, names);
+      if (my !== pickId) return;
       cues = group(words); sel = null; fitCues(); renderEditor(); draw();
       st.textContent = `Έτοιμο: ${words.length} λέξεις σε ${cues.length} υπότιτλους. ` +
         (fixed < 0 ? "Ο έλεγχος ορθογραφίας δεν έτρεξε (δοκίμασε «✓ Ορθογραφία AI»). " : fixed ? `Το AI διόρθωσε ${fixed} λέξεις (κίτρινες στον editor). ` : "Το AI δεν βρήκε ορθογραφικά λάθη. ") +
@@ -450,8 +453,11 @@ async function transcribe() {
       $("spellBtn").disabled = false;
     }
     $("render").disabled = false; $("srt").disabled = false;
-  } catch (e) { st.innerHTML = `<span style="color:#C42020">${esc(e.message)}</span>`; }
-  prog.hidden = true; go.disabled = false;
+  } catch (e) { if (my === pickId) st.innerHTML = `<span style="color:#C42020">${esc(e.message)}</span>`; }
+  finally {
+    prog.hidden = true; go.disabled = !file;
+    $("render").disabled = $("srt").disabled = !cues.length;   // a failed new attempt keeps the old subtitles usable
+  }
 }
 $("go").onclick = transcribe;
 
@@ -785,7 +791,8 @@ ed.addEventListener("click", e => {
     cues.splice(i, 1); sel = null; renderEditor(); draw();
   } else if (a === "add") {
     const last = cues[i].words[cues[i].words.length - 1], next = cues[i + 1];
-    const s = last.e + 0.05, e2 = next ? Math.max(s + 0.3, next.words[0].s - 0.05) : s + 1;
+    if (next && next.words[0].s - last.e < 0.4) { Studio.toast("Δεν υπάρχει κενό μετά από αυτόν τον υπότιτλο: κόψε πρώτα τη γραμμή με ✂ ή μίκρυνε τον χρόνο της."); return; }
+    const s = last.e + 0.05, e2 = next ? next.words[0].s - 0.05 : s + 1;
     cues.splice(i + 1, 0, { words: [{ w: "…", s: +s.toFixed(3), e: +e2.toFixed(3) }] }); sel = { ci: i + 1, wi: 0 }; renderEditor(); draw();
   } else if (e.target.dataset.mv && sel) {
     moveWords(i, sel.wi, e.target.dataset.mv === "prev" ? i - 1 : i + 1);
@@ -961,7 +968,7 @@ $("render").onclick = async () => {
   const btn = $("render"); btn.disabled = true; $("go").disabled = true; video.pause();
   const label = btn.textContent; btn.textContent = "Γράφεται το βίντεο…";
   const mime = pickMime();
-  if (!mime) { $("status").textContent = "Ο browser δεν υποστηρίζει εγγραφή βίντεο. Δοκίμασε Chrome ή Edge."; btn.disabled = false; btn.textContent = label; return; }
+  if (!mime) { $("status").textContent = "Ο browser δεν υποστηρίζει εγγραφή βίντεο. Δοκίμασε Chrome ή Edge."; btn.disabled = false; btn.textContent = label; $("go").disabled = false; return; }
   $("status").textContent = "Προετοιμασία…";
   const main = document.createElement("video"); main.src = fileURL; main.playsInline = true; main.preload = "auto";
   await new Promise(r => main.onloadeddata = r);
