@@ -25,8 +25,9 @@ export async function onRequest({ request, params, env }) {
   // The service counts wrong passwords per visitor address. Called over the internet it sees one Cloudflare address for
   // every Studio user (a single shared counter: eight wrong passwords by anyone would lock the login for everybody),
   // so the call goes straight to the service (service binding SOCIALISTA) and carries the visitor's own address.
+  // Only the login goes that way: uploads of big videos through the binding stalled, so every other call stays on the public address.
   let call = fetch;
-  if (env && env.SOCIALISTA) {
+  if (env && env.SOCIALISTA && path === "login") {
     call = (u, init) => env.SOCIALISTA.fetch(u, init);
     const ip = request.headers.get("cf-connecting-ip");
     if (ip) headers.set("cf-connecting-ip", ip);
