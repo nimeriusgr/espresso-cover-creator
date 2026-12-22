@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Συμπίεση · ESPRESSO STUDIO</title>
+<link rel="icon" href="e-box.png">
+<style>
+  main { display:grid; grid-template-columns:minmax(0, 420px) minmax(0, 1fr); gap:22px; align-items:start; }
+  @media (max-width: 1000px) { main { grid-template-columns:minmax(0, 1fr); } }
+  .opts { display:flex; flex-direction:column; gap:16px; }
+  .opts label { display:flex; flex-direction:column; gap:6px; font-weight:700; font-size:13px; }
+  .opts select { height:44px; }
+  .opts .hint { font-weight:400; }
+  .list { display:flex; flex-direction:column; gap:12px; }
+  .item { display:grid; grid-template-columns:120px minmax(0, 1fr); gap:14px; align-items:center; }
+  .item video { width:120px; height:120px; object-fit:cover; border-radius:12px; background:#000; }
+  .item .nm { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .meta { color:var(--mute); font-size:13px; margin:2px 0 8px; }
+  .item progress { width:100%; height:8px; }
+  .item .st { font-size:13.5px; margin-top:6px; }
+  .item .st b { color:#1E8A3A; }
+  .item .st .err { color:#BC1B1B; }
+  .item .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .item .acts:empty { display:none; }
+  .empty { color:var(--mute-2); text-align:center; padding:40px 10px; }
+  html[data-theme=dark] .item .st b { color:#8FDDA3; }
+  html[data-theme=dark] .item .st .err { color:#FF8A8A; }
+</style>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="dark.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("studioTheme") || "light"; } catch (e) {}</script>
+</head>
+<body data-page="compress">
+<div class="app"><aside class="side" id="side"></aside>
+<div class="content">
+<div class="topbar"><div><h1>Συμπίεση</h1><p>Μικραίνει τα βίντεο (MP4) για να ανεβαίνουν γρήγορα. Γίνεται στον υπολογιστή σου: το βίντεο δεν ανεβαίνει πουθενά.</p></div></div>
+<main>
+  <section class="panel opts">
+    <div class="drop" id="drop"><b>Σύρε εδώ</b> ένα ή περισσότερα βίντεο<br>ή πάτα για επιλογή</div>
+    <input type="file" id="pick" accept="video/*" multiple hidden>
+    <label>Μέγεθος / ποιότητα
+      <select id="q">
+        <option value="high">Υψηλή ποιότητα (λίγο μικρότερο)</option>
+        <option value="medium" selected>Καλή ποιότητα (προτείνεται)</option>
+        <option value="low">Πολύ μικρό αρχείο (για WhatsApp, email)</option>
+      </select></label>
+    <label>Ανάλυση
+      <select id="res">
+        <option value="0">Ίδια με το αρχικό</option>
+        <option value="1080" selected>Έως 1080p (Full HD)</option>
+        <option value="720">Έως 720p</option>
+      </select>
+      <span class="hint">Για Instagram, TikTok, Facebook και YouTube Shorts το 1080p είναι αρκετό.</span></label>
+    <p class="hint" id="support"></p>
+  </section>
+  <section class="panel list" id="list"><p class="empty">Δεν έχεις βάλει ακόμα βίντεο.</p></section>
+</main>
+</div></div>
+<script src="studio.js"></script>
+<script type="module">
+import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS,
+  QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW, canEncodeVideo, canEncodeAudio } from "./vendor/mediabunny.min.mjs";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const mb = n => (n / 1048576).toFixed(n < 10 * 1048576 ? 1 : 0) + " MB";
+const QUALITY = { high: QUALITY_HIGH, medium: QUALITY_MEDIUM, low: QUALITY_LOW };
+// how much smaller each choice makes the picture for its bitrate (Quality scales the bitrate with the resolution)
+const queue = []; let busy = false;
+
+if (!("VideoEncoder" in window)) $("support").innerHTML = '<span style="color:#BC1B1B">Ο browser δεν μπορεί να συμπιέσει βίντεο. Άνοιξε το Studio σε Chrome ή Edge.</span>';
+
+const drop = $("drop");
+drop.onclick = () => $("pick").click();
+$("pick").onchange = e => { add([...e.target.files]); e.target.value = ""; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add([...e.dataTransfer.files]); };
+
+function add(files) {
+  files = files.filter(f => f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name));
+  if (!files.length) { Studio.toast("Διάλεξε αρχείο βίντεο."); return; }
+  const list = $("list"); list.querySelector(".empty")?.remove();
+  for (const f of files) {
+    const el = document.createElement("div"); el.className = "item";
+    const url = URL.createObjectURL(f);
+    el.innerHTML = `<video src="${url}#t=0.5" muted playsinline preload="metadata"></video><div>
+      <div class="nm" title="${esc(f.name)}">${esc(f.name)}</div><div class="meta">${mb(f.size)}</div>
+      <progress max="1" value="0"></progress><div class="st">Σε αναμονή…</div><div class="acts"></div></div>`;
+    list.append(el);
+    queue.push({ f, el, q: $("q").value, res: +$("res").value });
+  }
+  next();
+}
+
+async function next() {
+  if (busy || !queue.length) return;
+  busy = true;
+  const job = queue.shift();
+  try { await compress(job); }
+  catch (e) { job.el.querySelector(".st").innerHTML = `<span class="err">${esc(e.message || e)}</span>`; job.el.querySelector("progress").hidden = true; }
+  busy = false; next();
+}
+
+async function compress({ f, el, q, res }) {
+  const st = el.querySelector(".st"), bar = el.querySelector("progress"), acts = el.querySelector(".acts"), meta = el.querySelector(".meta");
+  st.textContent = "Διαβάζω το βίντεο…";
+  const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS });
+  const vt = await input.getPrimaryVideoTrack().catch(() => null);
+  if (!vt) throw new Error("Δεν βρέθηκε εικόνα σε αυτό το αρχείο.");
+  const dur = await input.computeDuration().catch(() => 0);
+  const W = vt.displayWidth, H = vt.displayHeight;
+  meta.textContent = `${mb(f.size)} · ${W}×${H}` + (dur ? ` · ${Math.floor(dur / 60)}:${String(Math.round(dur % 60)).padStart(2, "0")}` : "");
+  // the short side goes down to the chosen resolution; sizes stay even (encoders need it)
+  const k = res && Math.min(W, H) > res ? res / Math.min(W, H) : 1;
+  const w = Math.round(W * k / 2) * 2, h = Math.round(H * k / 2) * 2;
+  if (!(await canEncodeVideo("avc", { width: w, height: h }))) throw new Error("Ο browser δεν μπορεί να γράψει MP4 (H.264). Δοκίμασε Chrome ή Edge.");
+  const aacOk = await canEncodeAudio("aac").catch(() => false);
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
+  const conv = await Conversion.init({ input, output,
+    video: { codec: "avc", width: w, height: h, fit: "fill", bitrate: QUALITY[q], forceTranscode: true, hardwareAcceleration: "prefer-hardware" },
+    audio: aacOk ? { codec: "aac", bitrate: q === "low" ? 96_000 : 128_000 } : { discard: true } });
+  if (!conv.isValid) throw new Error("Αυτό το βίντεο δεν μπορεί να συμπιεστεί εδώ (" + conv.discardedTracks.map(d => d.reason).join(", ") + ").");
+  acts.innerHTML = '<button class="sec" type="button">Άκυρο</button>';
+  acts.firstChild.onclick = () => conv.cancel();
+  const t0 = Date.now();
+  conv.onProgress = p => { bar.value = p; const left = p > 0.03 ? Math.round((Date.now() - t0) / p * (1 - p) / 1000) : null;
+    st.textContent = `Συμπίεση… ${Math.round(p * 100)}%` + (left != null ? ` · περίπου ${left < 60 ? left + " δευτ." : Math.ceil(left / 60) + " λεπτά"} ακόμα` : ""); };
+  st.textContent = "Συμπίεση… 0%";
+  await conv.execute();
+  bar.hidden = true;
+  if (conv.state === "canceled") { st.textContent = "Ακυρώθηκε."; acts.innerHTML = ""; return; }
+  const out = new Blob([output.target.buffer], { type: "video/mp4" });
+  const name = f.name.replace(/\.[^.]+$/, "") + " (συμπιεσμένο).mp4";
+  const pct = Math.round((1 - out.size / f.size) * 100);
+  const secs = Math.round((Date.now() - t0) / 1000);
+  if (out.size >= f.size) {
+    st.innerHTML = `Το αρχικό είναι ήδη μικρό: η συμπίεση έβγαλε ${mb(out.size)}, όχι λιγότερο από ${mb(f.size)}. Κράτα το αρχικό, ή διάλεξε «Πολύ μικρό αρχείο».`;
+    acts.innerHTML = ""; return;
+  }
+  st.innerHTML = `<b>Έτοιμο: ${mb(f.size)} → ${mb(out.size)} (−${pct}%)</b> · ${w}×${h} · σε ${secs} δευτ.`;
+  const url = URL.createObjectURL(out);
+  acts.innerHTML = `<a class="dl main" href="${url}" download="${esc(name)}">Κατέβασε (${mb(out.size)})</a><button class="sec" type="button">Στείλε στο Social</button>`;
+  acts.querySelector("button").onclick = () => Studio.sendToSocial([{ blob: out, name }]);
+}
+</script>
+</body>
+</html>

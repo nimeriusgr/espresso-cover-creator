@@ -7,6 +7,7 @@
     social: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
     notes: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/></svg>',
     library: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 16l2.5-3 2 2 1.5-2 2 3"/></svg>',
+    compress: '<svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>',
     voice: '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
   };
   const ITEMS = [
@@ -14,6 +15,7 @@
     ["subs", "subs.html", "Υπότιτλοι", "Whisper · SRT · burn-in"],
     ["social", "social.html", "Social", "FB · IG · TikTok · YT · X"],
     ["voice", "voice.html", "Voiceover", "Magnific · μέσα στο Studio"],
+    ["compress", "compress.html", "Συμπίεση", "μικρότερα βίντεο · MP4"],
     ["library", "library.html", "Βιβλιοθήκη", "logos · outros · υλικό"],
     ["notes", "notes.html", "Σημειώσεις", "ιδέες · θέματα · links"],
   ];
