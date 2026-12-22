@@ -380,10 +380,12 @@ function wavB64(pcm, rate) {
   return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(new Blob([buf])); });
 }
 // split long audio at the quietest moment between 75 and 105 s, so no word is cut in half
+// Short pieces (10-15 s, cut at the quietest moment): on a whole clip Whisper often hears nothing when it starts with
+// music or noise (it answers «Υπότιτλοι AUTHORWAVE» and skips the speech after it); 12-second pieces are heard fine.
 function chunks(pcm, rate) {
   const out = []; let start = 0;
-  while (pcm.length - start > 120 * rate) {
-    const a = start + 75 * rate, b = start + 105 * rate, win = Math.round(0.05 * rate);
+  while (pcm.length - start > 18 * rate) {
+    const a = start + 10 * rate, b = start + 15 * rate, win = Math.round(0.05 * rate);
     let best = a, bestE = Infinity;
     for (let i = a; i < b; i += win) { let e = 0; for (let j = i; j < i + win; j++) e += pcm[j] * pcm[j]; if (e < bestE) { bestE = e; best = i; } }
     out.push([start, best]); start = best;
