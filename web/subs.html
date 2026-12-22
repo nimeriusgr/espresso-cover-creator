@@ -984,7 +984,7 @@ $("render").onclick = async () => {
   const dest = ac.createMediaStreamDestination();
   ac.createMediaElementSource(main).connect(dest);
   const stream = new MediaStream([...rc.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 });
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
   const chunksOut = []; rec.ondataavailable = e => e.data.size && chunksOut.push(e.data);
   const done = new Promise(r => rec.onstop = r);
   const cur = main;

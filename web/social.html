@@ -778,6 +778,9 @@ async function asJpeg(blob, name, dim, fit) {
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, c.width, c.height);
   return { blob: await new Promise(r => c.toBlob(r, "image/jpeg", 0.92)), name: name.replace(/\.[^.]+$/, "") + ".jpg", normalized: true, dim: { w: c.width, h: c.height } };
 }
+// The upload limit (Cloudflare refuses bigger requests, and the upload used to hang on them)
+const MAX_UP = 100 * 1048576;
+const tooBig = f => `Το «${esc(f.name)}» είναι ${(f.blob.size / 1048576).toFixed(0)} MB: το όριο είναι 100 MB. Μίκρυνέ το στην καρτέλα <a href="compress.html">Συμπίεση</a> και πρόσθεσέ το ξανά.`;
 async function upload(blob, name, dim, signal, fit = false) {
   const isImg = blob.type.startsWith("image/");
   const j = isImg ? await asJpeg(blob, name, dim, fit) : { blob, name, normalized: false, dim };
@@ -873,6 +876,8 @@ async function save() {
   if (!chosen.length) { msg.className = "status err"; msg.textContent = "Διάλεξε τουλάχιστον ένα κανάλι."; return; }
   if (!date || !time) { msg.className = "status err"; msg.textContent = "Βάλε ημερομηνία και ώρα."; return; }
   if (!files.length && !caption) { msg.className = "status err"; msg.textContent = "Πρόσθεσε αρχείο ή κείμενο."; return; }
+  const huge = files.find(f => f.blob.size > MAX_UP);   // e.g. a video sent here from the Subtitles page
+  if (huge) { msg.className = "status err"; msg.innerHTML = tooBig(huge); return; }
   // only Facebook (and X) take a post with no photo or video: the others would fail when their time comes
   const noFile = files.length ? [] : chosen.filter(c => !["facebook", "x"].includes(c.platform)).map(c => platName(c.platform));
   if (noFile.length) { msg.className = "status err"; msg.textContent = `Χωρίς φωτογραφία ή βίντεο το post βγαίνει μόνο στο Facebook. Πρόσθεσε αρχείο ή βγάλε το τικ από: ${noFile.join(", ")}.`; return; }
@@ -899,6 +904,7 @@ async function runJob() {
     for (let i = 0; i < job.files.length; i++) {
       stop(); const f = job.files[i];
       if (!job.up[i]) {
+        if (f.blob.size > MAX_UP) { const e = new Error(""); e.html = tooBig(f); throw e; }
         msg.textContent = `Ανεβαίνει ${i + 1} από ${job.files.length}: ${f.name}…`;
         const url = URL.createObjectURL(f.blob), dim = await measure({ type: f.type || f.blob.type, url }); URL.revokeObjectURL(url);
         const u = await upload(f.blob, f.name, dim, sig, job.chosen.some(c => c.platform === "tiktok")); stop();
@@ -971,7 +977,9 @@ async function runJob() {
   } catch (e) {
     if (e.cancelled || sig.aborted) return;
     if (e.status === 401) return showLogin("Η σύνδεση έληξε. Συνδέσου ξανά: η δημοσίευση συνεχίζει μετά.");
-    msg.className = "status err"; msg.textContent = `${e.message} · Πάτα «Συνέχισε τη δημοσίευση» για να ξαναδοκιμάσει από εκεί που σταμάτησε.`;
+    msg.className = "status err";
+    if (e.html) { msg.innerHTML = e.html + " Πάτα «Ακύρωση» για να βγάλεις αυτό το βίντεο."; return; }
+    msg.textContent = `${e.message} · Πάτα «Συνέχισε τη δημοσίευση» για να ξαναδοκιμάσει από εκεί που σταμάτησε.`;
   } finally {
     if (jobAbort === ctl) jobAbort = null;
     jobUI(false);
