@@ -83,7 +83,11 @@
     async sendToSocial(files = [], caption = "", thumbs = null) {
       const d = await this.getDraft();
       d.files = [...(d.files || []), ...files];
-      if (thumbs) d.thumbs = { ...(d.thumbs || {}), ...thumbs };
+      if (thumbs) {
+        d.thumbs = { ...(d.thumbs || {}), ...thumbs };
+        // Covers that the older button added to the draft as post photos: they are the thumbnails now
+        d.files = d.files.filter(f => f.name !== "COVER INSTAGRAM.jpg" && f.name !== "COVER TIKTOK.jpg");
+      }
       if (caption && !d.caption) d.caption = caption;
       d.note = files.length ? "Τα αρχεία ήρθαν από το Studio" : "Τα thumbnails ήρθαν από τα Covers";
       await this.saveDraft(d);
