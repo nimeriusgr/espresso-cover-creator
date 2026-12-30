@@ -13,7 +13,7 @@
   const ITEMS = [
     ["covers", "./", "Covers", "9:16 · 4:5 · TikTok"],
     ["subs", "subs.html", "Υπότιτλοι", "Whisper · SRT · burn-in"],
-    ["social", "social.html", "Social", "FB · IG · TikTok · YT · X"],
+    ["social", "social.html", "Social", "FB · IG · TikTok"],
     ["voice", "voice.html", "Voiceover", "Magnific · μέσα στο Studio"],
     ["compress", "compress.html", "Συμπίεση", "μικρότερα βίντεο · MP4"],
     ["library", "library.html", "Βιβλιοθήκη", "logos · outros · υλικό"],
